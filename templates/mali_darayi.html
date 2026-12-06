@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دارایی‌ها | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.darayi-card{border:1px solid var(--khat);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--sath);color:var(--matn)}
+.darayi-chip{display:inline-block;padding:3px 8px;border-radius:999px;background:#f3f0ff;color:#6d28d9;font-size:11px}
+.gain-pos{color:#059669} .gain-neg{color:#e11d48} .muted{color:var(--matn-3);font-size:11px;line-height:1.9}
+input,select,textarea{background:var(--sath-2) !important;color:var(--matn) !important;border-color:var(--khat) !important;-webkit-text-fill-color:var(--matn) !important; caret-color:var(--matn)}
+input:focus,select:focus,textarea:focus{background:var(--sath-2) !important;color:var(--matn) !important;outline:1px solid var(--khat)}
+input:-webkit-autofill,select:-webkit-autofill,textarea:-webkit-autofill{ -webkit-box-shadow:0 0 0 1000px var(--sath-2) inset !important; -webkit-text-fill-color:var(--matn) !important; transition:background-color 5000s ease-in-out 0s}
+.bazeh-dokme{background:var(--sath-2);color:var(--matn);border:1px solid var(--khat)}
+.lot-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fef9c3;border:1px solid #fde68a;padding:6px 8px;border-radius:10px;width:fit-content;margin-top:8px;float:left;clear:both;direction:rtl}
+.lot-actions .bazeh-dokme{padding:5px 10px;font-size:11px;border-radius:8px;white-space:nowrap;color:#451a03;font-weight:700;border-color:#fde68a}
+.lot-actions .bazeh-dokme[style*="c0392b"]{color:#991b1b !important;background:#fee2e2 !important;border-color:#fecaca !important}
+.sell-form{border:1px solid #a7f3d0;background:#ecfdf5}
+.darayi-card{border:1px solid var(--khat);border-radius:14px;padding:10px;margin-bottom:8px;background:var(--sath);color:var(--matn)}
+#market-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr)) !important;gap:6px !important}
+#market-grid > div{padding:6px !important;font-size:11px !important}
+#summary-box{padding:10px !important}
+#summary-box > div{grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important;gap:6px !important}
+/* Jalali Date Picker - 3-step */
+.jdp-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.jdp-overlay.open{display:flex}
+.jdp-box{background:var(--sath);color:var(--matn);border:1px solid var(--khat);border-radius:16px;max-width:380px;width:100%;max-height:85vh;overflow:hidden;display:flex;flex-direction:column}
+.jdp-head{padding:14px 16px;border-bottom:1px solid var(--khat);display:flex;justify-content:space-between;align-items:center}
+.jdp-title{font-size:13px;font-weight:600}
+.jdp-close{background:var(--sath-2);border:1px solid var(--khat);color:var(--matn);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+.jdp-body{padding:12px;overflow:auto}
+.jdp-breadcrumb{font-size:11px;color:var(--matn-3);margin-bottom:8px;display:flex;gap:6px;align-items:center}
+.jdp-grid{display:grid;gap:8px}
+.jdp-grid.years{grid-template-columns:repeat(3,1fr)}
+.jdp-grid.months{grid-template-columns:repeat(3,1fr)}
+.jdp-grid.days{grid-template-columns:repeat(7,1fr)}
+.jdp-btn{padding:10px 8px;border:1px solid var(--khat);background:var(--sath-2);color:var(--matn);border-radius:10px;cursor:pointer;font-size:12px;text-align:center;transition:all 0.15s}
+.jdp-btn:hover{border-color:#7c5cff;background:#7c5cff;color:#fff}
+.jdp-btn.leap{border-color:#f59e0b}
+.jdp-btn.today{outline:2px solid #7c5cff}
+.jdp-actions{display:flex;gap:8px;margin-top:12px}
+.jdp-actions .bazeh-dokme{flex:1}
+.jdp-input-wrap{position:relative;display:flex;gap:6px;align-items:center}
+.jdp-input-wrap input{flex:1}
+.jdp-cal-btn{padding:8px 12px;border:1px solid var(--khat);background:var(--sath-2);color:var(--matn);border-radius:10px;cursor:pointer;font-size:16px;line-height:1}
+
+</style>
+</head>
+<body>
+<header class="sar">
+  <div class="sar-salam"><span class="sar-salam-matn">دارایی‌ها — طلا و دلار</span></div>
+  <div class="sar-rast"><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">مالی</a><a class="bazeh-dokme" href="{{ url_for('tanzimat_safhe') }}">تنظیمات</a></div>
+</header>
+<main class="safhe">
+  <div class="jabe-sar barname-sar-safhe"><h2 class="jabe-onvan">دارایی‌ها</h2><div style="display:flex;gap:8px"><a class="bazeh-dokme" href="{{ url_for('mali_darayi_baygani') }}">📦 بایگانی</a><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">بازگشت</a></div></div>
+  {% if khata %}<p class="khata" style="color:#c0392b;background:#fdecea;padding:10px;border-radius:10px">{{ khata }}</p>{% endif %}
+
+  <section class="jabe">
+    <p class="tanzim-tozih">خرید دارایی تبدیل پول به طلا/دلار است، نه خرج روزمره. وزن سنگ و نگین حساب نیست؛ مبلغ کل با اجرت و مالیات را بنویس. دارایی قبلی دوباره از حساب کم نمی‌شود؛ وصل کردن به خرید قبلی هم دوباره کسر نمی‌کند.</p>
+  </section>
+
+  <section class="jabe darayi-card">
+    <h3 style="font-size:14px;margin:0 0 6px">ثبت خرید یا دارایی قبلی</h3>
+    <form method="post" style="display:grid;gap:8px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="buy">
+      <label class="tanzim-tozih">نام خرید:<input name="onvan" required maxlength="60" placeholder="مثلاً گردنبند یا دلار سفر" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <label class="tanzim-tozih">نوع:<select name="noe" id="darayi-noe" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        <option value="gold">طلا ۱۸ عیار (گرمی)</option>
+        <option value="mesghal">مثقال طلا</option>
+        <option value="ounce">انس طلا</option>
+        <option value="coin">سکه</option>
+        <option value="dollar">دلار آمریکا</option>
+        <option value="euro">یورو</option>
+        <option value="tether">تتر</option>
+        <option value="bitcoin">بیت‌کوین</option>
+        <option value="bourse">بورس (سهام)</option>
+      </select></label>
+      <label class="tanzim-tozih">مقدار — گرم یا تعداد دلار (مثل 2.350):<input name="meghdar" required placeholder="2.350" style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <label class="tanzim-tozih" id="karat-row">عیار:<select name="karat" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"><option value="18">۱۸ عیار</option><option value="21">۲۱ عیار</option><option value="22">۲۲ عیار</option><option value="24">۲۴ عیار</option></select></label>
+      <label class="tanzim-tozih" id="coin-row" style="display:none">نوع سکه:<select name="coin_type" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"><option value="bahar">تمام بهار آزادی</option><option value="emami">امامی</option><option value="half">نیم سکه</option><option value="quarter">ربع سکه</option><option value="grami">گرمی</option></select></label>
+      <label class="tanzim-tozih" id="bourse-row" style="display:none">نماد بورس:<input name="bourse_namad" placeholder="مثلاً فولاد یا شستا" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <label class="tanzim-tozih">روش ثبت:<select name="funding" id="funding" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        <option value="free">خرید از موجودی آزاد حساب</option>
+        {% if hadafhha %}<option value="goal">تبدیل پس‌انداز هدف به دارایی</option>{% endif %}
+        {% if hazineha %}<option value="existing">وصل به خرید قبلا ثبت شده</option>{% endif %}
+        <option value="opening">دارایی قبلی — بدون تغییر موجودی</option>
+      </select></label>
+      <label class="tanzim-tozih" id="hesab-row">حساب/کارت پرداخت:<select name="hesab_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        {% for h in hesabha %}<option value="{{ h['id'] }}">{{ h['esm'] }}</option>{% endfor %}
+      </select></label>
+      <label class="tanzim-tozih" id="hadaf-row" style="display:none">هدف:<select name="hadaf_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        {% for g in hadafhha %}<option value="{{ g['id'] }}">{{ g['esm'] }}</option>{% endfor %}
+      </select></label>
+      <label class="tanzim-tozih" id="existing-row" style="display:none">خرید قبلی:<select name="existing_sanad_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        {% for e in hazineha %}<option value="{{ e['id'] }}">{{ e['mablagh']//10 }} تومان · {{ e['tarikh'] }} · {{ e['tozih'][:30] }}</option>{% endfor %}
+      </select></label>
+      <label class="tanzim-tozih" id="mablagh-row">کل مبلغ خرید با اجرت/مالیات (تومان):<input name="mablagh" placeholder="مثلاً 12٬500٬000" style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <label class="tanzim-tozih" id="tarikh-row">تاریخ شمسی:
+      <div class="jdp-input-wrap">
+        <input name="tarikh" id="tarikh-buy" type="text" placeholder="1405-09-01" value="{{ emrooz if emrooz is defined else '' }}" readonly style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat);cursor:pointer" onclick="JDP.open(this)" autocomplete="off">
+        <button type="button" class="jdp-cal-btn" onclick="JDP.open(document.getElementById('tarikh-buy'))" aria-label="انتخاب تاریخ">📅</button>
+      </div>
+      </label>
+      <label class="tanzim-tozih">توضیح:<input name="tozih" maxlength="500" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <button class="bazeh-dokme" style="background:#7c5cff;color:#fff;border:0;padding:11px;border-radius:10px">ثبت دارایی</button>
+    </form>
+  </section>
+
+  <section class="jabe darayi-card" id="quote-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:13px">قیمت بازار (تومان) — خودکار</b><button id="quote-btn" class="bazeh-dokme" style="font-size:11px">بروزرسانی</button>
+    </div>
+    <div id="quote-content" class="muted">در حال دریافت خودکار قیمت…</div>
+    <div id="market-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px"></div>
+    <p id="quote-error" style="color:#c0392b;font-size:11px;display:none"></p>
+    <p class="muted" id="quote-time" style="margin-top:6px"></p>
+  </section>
+
+  <section class="jabe darayi-card" id="summary-box" style="background:linear-gradient(135deg, var(--sath), var(--sath-2));border:1px solid var(--khat)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b style="font-size:13px">جمع‌بندی دارایی‌ها</b><span class="muted" id="summary-count"></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
+      <div style="padding:10px;background:var(--sath);border-radius:10px;border:1px solid var(--khat)">
+        <div class="muted">کل سرمایه پرداخت‌شده</div><div style="font-weight:700;margin-top:4px" id="sum-remaining">—</div>
+      </div>
+      <div style="padding:10px;background:var(--sath);border-radius:10px;border:1px solid var(--khat)">
+        <div class="muted">سود/زیان طلا و سکه (طلا/مثقال/انس/سکه)</div><div style="font-weight:700;margin-top:4px" id="sum-gold">—</div>
+      </div>
+      <div style="padding:10px;background:var(--sath);border-radius:10px;border:1px solid var(--khat)">
+        <div class="muted">سود/زیان ارز و رمز (دلار/یورو/تتر/بیت‌کوین/بورس)</div><div style="font-weight:700;margin-top:4px" id="sum-dollar">—</div>
+      </div>
+      <div style="padding:10px;background:var(--sath);border-radius:10px;border:1px solid var(--khat)">
+        <div class="muted">سود/زیان کل فروش‌نرفته</div><div style="font-weight:700;margin-top:4px" id="sum-unrealized">—</div>
+      </div>
+    </div>
+    <p class="muted" style="margin:8px 0 0" id="summary-hint">برای محاسبه ارزش، «دریافت قیمت» را بزن.</p>
+  </section>
+
+
+  <section class="jabe">
+    <h3 style="font-size:14px">دارایی‌های فعال</h3>
+    {% if not darayihha %}<p class="muted">دارایی فعالی نداری.</p>{% endif %}
+    {% for lot in darayihha %}
+    <div class="darayi-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:13px">{{ lot['onvan'] }} <span class="darayi-chip">{% set _names={'gold':'طلا','mesghal':'مثقال','ounce':'انس','coin':'سکه','dollar':'دلار','euro':'یورو','tether':'تتر','bitcoin':'بیت‌کوین','bourse':'بورس'} %}{% set _coin_fa={'bahar':'بهار آزادی','emami':'امامی','half':'نیم','quarter':'ربع','grami':'گرمی','azadi':'بهار آزادی'} %}{{ _names.get(lot['noe'], lot['noe']) }}{% if lot['noe'] in ('gold','mesghal','ounce') %} {{ lot['karat'] }} عیار{% endif %}{% if lot['noe']=='coin' and lot['tozih'] and 'coin:' in lot['tozih'] %} · {{ _coin_fa.get(lot['tozih'].split('coin:')[1].split()[0].strip().lower(), lot['tozih'].split('coin:')[1].split()[0][:12]) }}{% endif %}{% if lot['noe']=='bourse' and lot['tozih'] and 'bourse:' in lot['tozih'] %} · {{ lot['tozih'].split('bourse:')[1].split()[0][:12] }}{% endif %}</span></b>
+        <span class="muted">{{ lot['tarikh'] }}{% if lot['laghv'] %} · لغو شده{% endif %}</span>
+      </div>
+      <p class="muted">مقدار خرید: {{ lot['meghdar']/1000000 }} {% set _units={'gold':'گرم','mesghal':'مثقال','ounce':'انس','coin':'سکه','dollar':'دلار','euro':'یورو','tether':'تتر','bitcoin':'بیت‌کوین','bourse':'سهم'} %}{{ _units.get(lot['noe'],'واحد') }} · مانده: {{ lot['left']/1000000 }} · سرمایه پرداخت‌شده: {{ "{:,}".format(lot['remaining_cost']//10) }} تومان</p>
+      <p class="muted">سود/زیان فروش‌های ثبت‌شده: {{ "{:,}".format(lot['realized']//10) }} تومان · حساب: {{ lot['hesab_id'] or '—' }}</p>
+      <p class="muted" id="val-{{ lot['id'] }}">ارزش برآوردی: —</p>
+
+      {% for s in lot['sales'] %}
+        <div style="border-top:1px dashed #e5e7eb;margin-top:8px;padding-top:8px" class="muted">
+          فروش {{ s['meghdar']/1000000 }} · دریافتی {{ "{:,}".format(s['mablagh']//10) }} · مبنا {{ "{:,}".format(s['mabna']//10) }} · {{ s['tarikh'] }} {% if s['laghv'] %}· لغو شده{% endif %}
+          {% if not s['laghv'] %}<form method="post" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="cancel_sale"><input type="hidden" name="darayi_id" value="{{ lot['id'] }}"><input type="hidden" name="forosh_id" value="{{ s['id'] }}"><button class="bazeh-dokme" style="font-size:11px">لغو فروش</button></form>{% endif %}
+        </div>
+      {% endfor %}
+      {% if not lot['laghv'] %}
+      <div class="lot-actions">
+        <button type="button" class="bazeh-dokme" style="color:#78350f;background:#fffbeb;border-color:#fde68a" onclick="toggleEdit({{ lot['id'] }})">✏️ ویرایش</button>
+        <form method="post" onsubmit="return confirm('حذف این دارایی؟')" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="cancel_lot"><input type="hidden" name="darayi_id" value="{{ lot['id'] }}"><button class="bazeh-dokme" style="color:#7f1d1d;background:#fff1f2;border-color:#fecdd3">🗑️ حذف</button></form>
+        {% if lot['left']>0 %}<button type="button" class="bazeh-dokme" style="color:#14532d;background:#f0fdf4;border-color:#bbf7d0" onclick="toggleSell({{ lot['id'] }})">💰 فروش</button>{% endif %}
+      </div>
+      <div style="clear:both"></div>
+      {% if lot['left']>0 %}
+      <form method="post" id="sell-{{ lot['id'] }}" style="display:none;gap:8px;margin-top:10px;padding:12px;border:1px solid #475569;border-radius:10px;background:var(--sath-2)">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="sell"><input type="hidden" name="darayi_id" value="{{ lot['id'] }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px">
+          <label class="tanzim-tozih">مقدار:<input name="meghdar" required placeholder="{{ lot['left']/1000000 }}" style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+          <label class="tanzim-tozih">مبلغ دریافتی (تومان):<input name="mablagh" required style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+          <label class="tanzim-tozih">حساب دریافت:<select name="hesab_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">{% for h in hesabha %}<option value="{{ h['id'] }}">{{ h['esm'] }}</option>{% endfor %}</select></label>
+          <label class="tanzim-tozih">تاریخ فروش:<div class="jdp-input-wrap"><input name="tarikh" placeholder="1405-09-01" readonly onclick="JDP.open(this)" style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat);cursor:pointer" autocomplete="off"><button type="button" class="jdp-cal-btn" onclick="JDP.open(this.previousElementSibling)">📅</button></div></label>
+        </div>
+        <div style="text-align:left;margin-top:8px;display:flex;gap:8px;justify-content:flex-end"><button class="bazeh-dokme" style="background:#059669;color:#fff;border:0;padding:7px 14px;border-radius:8px">ثبت فروش</button><button type="button" class="bazeh-dokme" onclick="toggleSell({{ lot['id'] }})">انصراف</button></div>
+      </form>
+      {% endif %}
+      <form method="post" id="edit-{{ lot['id'] }}" style="display:none;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--khat);border-radius:12px;background:var(--sath-2)">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="edit_lot"><input type="hidden" name="darayi_id" value="{{ lot['id'] }}">
+        <label class="tanzim-tozih">نام جدید:<input name="onvan" value="{{ lot['onvan'] }}" required maxlength="60" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat)"></label>
+        <label class="tanzim-tozih">مقدار (گرم/دلار):<input name="meghdar" value="{{ lot['meghdar']/1000000 }}" required style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat)"></label>
+        {% if lot['noe'] in ('gold','mesghal','ounce') %}<label class="tanzim-tozih">عیار:<select name="karat" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat)"><option value="18" {% if lot['karat']==18 %}selected{% endif %}>۱۸</option><option value="21" {% if lot['karat']==21 %}selected{% endif %}>۲۱</option><option value="22" {% if lot['karat']==22 %}selected{% endif %}>۲۲</option><option value="24" {% if lot['karat']==24 %}selected{% endif %}>۲۴</option></select></label>{% else %}<input type="hidden" name="karat" value="18">{% endif %}
+        <label class="tanzim-tozih">تاریخ:<div class="jdp-input-wrap"><input name="tarikh" value="{{ lot['tarikh'] }}" readonly onclick="JDP.open(this)" style="direction:ltr;width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat);cursor:pointer" autocomplete="off"><button type="button" class="jdp-cal-btn" onclick="JDP.open(this.previousElementSibling)">📅</button></div></label>
+        <label class="tanzim-tozih">توضیح:<input name="tozih" value="{{ lot['tozih'] }}" maxlength="500" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--khat)"></label>
+        <div style="display:flex;gap:8px">
+          <button class="bazeh-dokme" style="flex:1;background:#7c5cff;color:#fff;border:0;padding:10px;border-radius:10px">ذخیره ویرایش</button>
+          <button type="button" class="bazeh-dokme" style="flex:1" onclick="toggleEdit({{ lot['id'] }})">انصراف</button>
+        </div>
+        <p class="muted" style="margin:4px 0 0">ویرایش هزینه/حساب فقط در صورت نبود فروش ممکن است.</p>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+<!-- Jalali Picker Modal -->
+<div id="jdp-overlay" class="jdp-overlay" aria-hidden="true">
+  <div class="jdp-box" role="dialog" aria-modal="true">
+    <div class="jdp-head">
+      <span class="jdp-title" id="jdp-title">انتخاب تاریخ</span>
+      <button type="button" class="jdp-close" onclick="JDP.close()">بستن ✕</button>
+    </div>
+    <div class="jdp-body">
+      <div class="jdp-breadcrumb" id="jdp-breadcrumb"></div>
+      <div id="jdp-grid" class="jdp-grid years"></div>
+      <div class="jdp-actions">
+        <button type="button" class="bazeh-dokme" onclick="JDP.today()">امروز</button>
+        <button type="button" class="bazeh-dokme" onclick="JDP.clear()">پاک کردن</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+<script>
+
+// Toggle edit/sell forms
+function toggleEdit(id){
+  const el=document.getElementById('edit-'+id);
+  if(!el) return;
+  el.style.display = el.style.display==='none' || el.style.display==='' ? 'grid' : 'none';
+  if(el.style.display!=='none') el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function toggleSell(id){
+  const el=document.getElementById('sell-'+id);
+  if(!el) return;
+  el.style.display = el.style.display==='none' || el.style.display==='' ? 'grid' : 'none';
+  if(el.style.display!=='none') el.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+// Jalali Date Picker - 3-step Year -> Month -> Day
+const JDP = (function(){
+  let activeInput=null;
+  let selY=null, selM=null;
+  const monthsFa=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  // Leap set for 1390-1450 via jdatetime (precomputed)
+  const leapYears=new Set([1391,1395,1399,1403,1408,1412,1416,1420,1425,1429,1433,1437,1442,1446]);
+  function isLeap(y){ return leapYears.has(y); }
+  function daysInMonth(y,m){
+    if(m<=6) return 31;
+    if(m<=11) return 30;
+    return isLeap(y)?30:29;
+  }
+  function toFa(n){ return n.toString().replace(/\d/g,d=> "۰۱۲۳۴۵۶۷۸۹"[d]); }
+  function todayJalali(){
+    // Convert today Gregorian to Jalali (simple, covers 1390-1450)
+    const g = new Date();
+    const gy=g.getFullYear(), gm=g.getMonth()+1, gd=g.getDate();
+    // Try server emrooz first if available
+    const emroozEl=document.getElementById('tarikh-buy');
+    if(emroozEl && emroozEl.value && /^1[34]\d{2}-\d{2}-\d{2}$/.test(emroozEl.value)){
+      const m=emroozEl.value.match(/^(1[34]\d{2})-(\d{2})-(\d{2})$/);
+      if(m) return {y:parseInt(m[1]),m:parseInt(m[2]),d:parseInt(m[3])};
+    }
+    // Fallback: Gregorian to Jalali conversion (jalaali-js minimal)
+    const j = g2j(gy,gm,gd);
+    return {y:j.jy,m:j.jm,d:j.jd};
+  }
+  // Minimal Gregorian to Jalali (based on jalaali-js)
+  function g2j(gy,gm,gd){
+    const g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334];
+    let jy = gy<=1600 ? 0 : 979;
+    let gy2 = gy<=1600 ? gy-621 : gy-1600;
+    let gm2 = gm-1;
+    let gd2 = gd-1;
+    let g_day_no = 365*gy2 + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400);
+    for(let i=0;i<gm2;i++) g_day_no+=g_d_m[i];
+    if(gm2>1 && ((gy2%4==0 && gy2%100!=0) || (gy2%400==0))) g_day_no++;
+    g_day_no+=gd2;
+    let j_day_no=g_day_no-79;
+    let j_np=Math.floor(j_day_no/12053);
+    j_day_no%=12053;
+    jy+=33*j_np+4*Math.floor(j_day_no/1461);
+    j_day_no%=1461;
+    if(j_day_no>=366){
+      jy+=Math.floor((j_day_no-1)/365);
+      j_day_no=(j_day_no-1)%365;
+    }
+    let jm, jd;
+    if(j_day_no<186){
+      jm=1+Math.floor(j_day_no/31);
+      jd=1+(j_day_no%31);
+    } else {
+      jm=7+Math.floor((j_day_no-186)/30);
+      jd=1+((j_day_no-186)%30);
+    }
+    return {jy,jm,jd};
+  }
+  function open(inp){
+    activeInput=inp;
+    const overlay=document.getElementById('jdp-overlay');
+    overlay.classList.add('open');
+    // parse existing value
+    const val=(inp.value||"").trim();
+    const m=val.match(/^(1[34]\d{2})-(\d{2})-(\d{2})$/);
+    if(m){
+      selY=parseInt(m[1],10); selM=parseInt(m[2],10);
+      showDays(selY, selM);
+    } else {
+      showYears();
+    }
+  }
+  function close(){
+    document.getElementById('jdp-overlay').classList.remove('open');
+    activeInput=null;
+  }
+  function showYears(){
+    selY=null; selM=null;
+    document.getElementById('jdp-title').textContent='انتخاب سال';
+    document.getElementById('jdp-breadcrumb').innerHTML='';
+    const grid=document.getElementById('jdp-grid');
+    grid.className='jdp-grid years';
+    grid.innerHTML='';
+    const curJ = todayJalali();
+    const cur = curJ.y;
+    const start = cur - 15;
+    const end = cur + 10;
+    for(let y=start;y<=end;y++){
+      const btn=document.createElement('button');
+      btn.type='button'; btn.className='jdp-btn'+(y===cur?' today':'');
+      btn.textContent=toFa(y);
+      btn.onclick=()=>showMonths(y);
+      grid.appendChild(btn);
+    }
+  }
+  function showMonths(y){
+    selY=y;
+    document.getElementById('jdp-title').textContent='انتخاب ماه';
+    document.getElementById('jdp-breadcrumb').innerHTML=`<span style="cursor:pointer" onclick="JDP.showYears()">${toFa(y)}</span> <span>›</span>`;
+    const grid=document.getElementById('jdp-grid');
+    grid.className='jdp-grid months';
+    grid.innerHTML='';
+    monthsFa.forEach((name,i)=>{
+      const m=i+1;
+      const btn=document.createElement('button');
+      btn.type='button'; btn.className='jdp-btn';
+      btn.textContent=name;
+      btn.onclick=()=>showDays(y,m);
+      grid.appendChild(btn);
+    });
+  }
+  function showDays(y,m){
+    selY=y; selM=m;
+    document.getElementById('jdp-title').textContent='انتخاب روز';
+    document.getElementById('jdp-breadcrumb').innerHTML=`<span style="cursor:pointer" onclick="JDP.showYears()">${toFa(y)}</span> <span>›</span> <span style="cursor:pointer" onclick="JDP.showMonths(${y})">${monthsFa[m-1]}</span>`;
+    const grid=document.getElementById('jdp-grid');
+    grid.className='jdp-grid days';
+    grid.innerHTML='';
+    const total=daysInMonth(y,m);
+    // weekday offset not needed for picker, just 1..total
+    for(let d=1; d<=total; d++){
+      const btn=document.createElement('button');
+      btn.type='button'; btn.className='jdp-btn';
+      btn.textContent=toFa(d);
+      btn.onclick=()=>select(y,m,d);
+      grid.appendChild(btn);
+    }
+  }
+  function select(y,m,d){
+    const mm=String(m).padStart(2,'0');
+    const dd=String(d).padStart(2,'0');
+    const val=`${y}-${mm}-${dd}`;
+    if(activeInput){
+      activeInput.value=val;
+      activeInput.dispatchEvent(new Event('change',{bubbles:true}));
+      activeInput.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    close();
+  }
+  function today(){
+    const t=todayJalali();
+    // try to use server today from input placeholder? For now use 1404-09-06
+    // If activeInput is buy, set to today
+    if(activeInput){
+      // try to get server emrooz from data attribute? fallback to t
+      const now = new Date();
+      // convert via simple: we have isLeap, but need Jalali today. Use t as approximation
+      select(t.y,t.m,t.d);
+    } else {
+      showYears();
+    }
+  }
+  function clear(){
+    if(activeInput) activeInput.value='';
+    close();
+  }
+  // close on overlay click
+  document.addEventListener('click', e=>{
+    const ov=document.getElementById('jdp-overlay');
+    if(e.target===ov) close();
+  });
+  return {open, close, showYears, showMonths, showDays, today, clear};
+})();
+
+const lots=[{% for lot in darayihha %}{id:{{ lot['id'] }},left:{{ lot['left'] }},karat:{{ lot['karat'] }},kind:"{{ lot['noe'] }}",remaining:{{ lot['remaining_cost'] }},realized:{{ lot['realized'] }}},{% endfor %}];
+const totalRealized = lots.reduce((s,l)=>s+l.realized,0);
+let quote=null, lastFetch=0;
+try{ const _cached=localStorage.getItem('darayi_quote'); if(_cached){ const _q=JSON.parse(_cached); if(_q && _q.gold && _q.dollar){ quote=_q; lastFetch=Date.now(); } } }catch(e){}
+function fmt(n){return (n/10).toLocaleString('fa-IR');}
+function valOf(l){
+ if(!quote) return null;
+ const ex=quote.extra||{};
+ // قیمت دقیق بر اساس نوع
+ // مقدار بر حسب مقیاس ذخیره (micro): طلا/مثقال/انس → گرم/مثقال/انس *1e6
+ if(l.kind==='gold'){
+   const price=quote.gold;
+   const num=price * l.left * l.karat;
+   return Math.round(num/18000000);
+ }
+ if(l.kind==='mesghal'){
+   let p=ex.mesghal;
+   if(p==null) p=Math.round(quote.gold*4.3318); // تخمین از گرم
+   return Math.round(p * l.left / 1000000);
+ }
+ if(l.kind==='ounce'){
+   let p=ex.ounce;
+   if(p!=null && p < 500000) p=Math.round(p * quote.dollar); // انس دلاری → تومان
+   if(p==null) p=Math.round(quote.gold*31.1035);
+   return Math.round(p * l.left / 1000000);
+ }
+ let price=null;
+ if(l.kind==='dollar') price=quote.dollar;
+ else if(l.kind==='euro') price=ex.euro!=null?ex.euro:quote.dollar;
+ else if(l.kind==='tether') price=ex.tether!=null?ex.tether:quote.dollar;
+ else if(l.kind==='coin') price=ex.coin!=null?ex.coin:quote.gold;
+ else if(l.kind==='bourse') price=ex.bourse!=null?ex.bourse:quote.gold;
+ else if(l.kind==='bitcoin'){
+   let b=ex.bitcoin;
+   if(b!=null){ if(b < 500000) b=Math.round(b*quote.dollar); price=b; } else price=quote.dollar;
+ }
+ else price=quote.dollar;
+ if(price==null) return null;
+ return Math.round(price * l.left / 1000000);
+}
+async function fetchQuote(force){
+ const btn=document.getElementById('quote-btn'); const err=document.getElementById('quote-error'); const box=document.getElementById('quote-content');
+ if(!force && Date.now()-lastFetch<60000){ err.style.display='block'; err.textContent='بین دو درخواست حداقل یک دقیقه فاصله است.'; return; }
+ btn.disabled=true; btn.textContent='...'; err.style.display='none';
+ let j=null;
+ const sources=[
+   {url:'/api/asset-prices45', opts:{headers:{'Accept':'application/json'}}},
+   {url:'https://iran-market.github.io/data/popular.json', opts:{headers:{'Accept':'application/json'}, mode:'cors'}},
+   {url:'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json', opts:{headers:{'Accept':'application/json'}}},
+   {url:'https://nerkh.jahankhahan.shop/data/live.json', opts:{headers:{'Accept':'application/json'}, mode:'cors'}},
+   {url:'https://api.allorigins.win/get?url='+encodeURIComponent('https://iran-market.github.io/data/popular.json'), opts:{headers:{'Accept':'application/json'}}}
+ ];
+ let lastErr=null; let detail='';
+ async function fetchWithTimeout(url, opts, ms){
+   const ctrl=new AbortController(); const id=setTimeout(()=>ctrl.abort(), ms);
+   try{ const r=await fetch(url, {...opts, signal:ctrl.signal}); clearTimeout(id); return r; }
+   catch(e){ clearTimeout(id); throw e; }
+ }
+ for(const s of sources){
+   try{
+     const r=await fetchWithTimeout(s.url, s.opts, 12000);
+     if(!r.ok) throw new Error(s.url+' -> '+r.status);
+     let cand=await r.json();
+     // allorigins /get wraps in {contents: "..."}
+     if(cand.contents && typeof cand.contents==='string'){
+       try{ cand=JSON.parse(cand.contents); }catch(e){}
+     }
+     // iran-market format: {data:[{symbol,price}]}
+     if(cand.data && Array.isArray(cand.data)){
+       const find=(sym)=> cand.data.find(x=>x.symbol===sym);
+       const usd=find('USD_IRR_FREE'); const gold=find('GOLD_18K_IRR');
+       const euro=find('EUR_IRR_FREE'); const coin=find('COIN_EMAMI_IRR'); const btc=find('BTC_USD')||find('BITCOIN');
+       const tether=find('USDT_IRR'); // tether
+       if(usd && gold){
+         const extra={ euro: euro?.price, coin: coin?.price, tether: tether?.price, bitcoin: btc?.price };
+         cand={rates:{dollar: usd.price, gold: gold.price}, date: gold.timestamp_jalali?.split(' ')[0]|| usd.timestamp_jalali?.split(' ')[0]|| '', time: gold.timestamp_jalali?.split(' ')[1]|| '', change:{dollar: usd.change_pct||0, gold: gold.change_pct||0}, extra};
+       }
+     }
+     // nerkh live has extra fields: keep them
+     if(cand.rates && cand.rates.gold && !cand.extra){
+       cand.extra={ euro: cand.rates.euro, coin: cand.rates.coin, tether: cand.rates.tether, bitcoin: cand.rates.bitcoin, ounce: cand.ounce, mesghal: cand.rates.mesghal, bourse: cand.rates.bourse };
+       // ensure gold/dollar already
+     }
+     if(!cand.rates || !cand.rates.dollar || !cand.rates.gold) throw new Error(s.url+' bad structure');
+     j=cand; detail='از '+s.url+' خوانده شد'; break;
+   }catch(e){ lastErr=e; const msg=e.name==='AbortError'?'timeout 12s':(e.message||e); detail+= ' | '+s.url+': '+msg; console.warn('quote fail',s.url,e); }
+ }
+ if(!j) throw new Error(detail|| (lastErr && lastErr.message) || 'دریافت ممکن نشد');
+ try{
+  // parse like Dart
+  const q={dollar:Math.round(j.rates.dollar),gold:Math.round(j.rates.gold),date:j.date||'',time:j.time||'',dollarChange:j.change&&j.change.dollar,goldChange:j.change&&j.change.gold, extra:j.extra||{}};
+  quote=q; lastFetch=Date.now();
+  try{ localStorage.setItem('darayi_quote', JSON.stringify(q)); }catch(e){}
+  // Always show both main prices
+  box.innerHTML=`هر دلار: ${q.dollar.toLocaleString('fa-IR')} تومان · هر گرم طلا ۱۸ عیار: ${q.gold.toLocaleString('fa-IR')} تومان`;
+  document.getElementById('quote-time').textContent = `آخرین آپدیت: ${q.date} ${q.time}`;
+  // 8-market grid: always show all 8
+  try{
+    const grid=document.getElementById('market-grid');
+    const fmt=(n)=> n==null? '—' : Number(n).toLocaleString('fa-IR');
+    const items=[];
+    const ex=q.extra||{};
+    if(ex.ounce!=null) items.push(['انس طلا', ex.ounce]);
+    if(ex.mesghal!=null) items.push(['مثقال طلا', ex.mesghal]);
+    if(q.gold!=null) items.push(['طلا ۱۸ عیار', q.gold]);
+    if(ex.coin!=null) items.push(['سکه امامی', ex.coin]);
+    if(q.dollar!=null) items.push(['دلار', q.dollar]);
+    if(ex.euro!=null) items.push(['یورو', ex.euro]);
+    if(ex.bitcoin!=null) items.push(['بیت‌کوین', ex.bitcoin]);
+    if(ex.tether!=null) items.push(['تتر', ex.tether]);
+    if(ex.bourse!=null) items.push(['بورس', ex.bourse]);
+    // if still few, at least show gold/dollar
+    if(items.length===0){
+      if(q.gold!=null) items.push(['طلا ۱۸ عیار', q.gold]);
+      if(q.dollar!=null) items.push(['دلار', q.dollar]);
+    }
+    grid.innerHTML = items.map(([k,v])=> `<div style="padding:8px;background:var(--sath);border:1px solid var(--khat);border-radius:10px"><div class="muted" style="font-size:11px">${k}</div><div style="font-weight:700;margin-top:4px">${fmt(v)} تومان</div></div>`).join('');
+    grid.style.display = 'grid';
+  }catch(e){}
+  lots.forEach(l=>{
+    const v=valOf(l);
+    const el=document.getElementById('val-'+l.id);
+    if(el){
+      if(v==null){ el.textContent='ارزش برآوردی: — (قیمت نامعتبر)'; }
+      else {
+        const diff=v - l.remaining;
+        el.innerHTML=`ارزش برآوردی: ${fmt(v)} تومان <span class="${diff>=0?'gain-pos':'gain-neg'}">· سود/زیان فروش نرفته: ${fmt(diff)} تومان</span>`;
+      }
+    }
+  });
+  // summary با تفکیک همه نوع‌ها — جمع کل دقیق برای 9 نوع
+  (function(){
+    const sumRem = lots.reduce((s,l)=>s+l.remaining,0);
+    const sumReal = lots.reduce((s,l)=>s+l.realized,0);
+    let sumVal = null, sumGold=0, sumDollar=0, remGold=0, remDollar=0;
+    if(quote) {
+      sumVal = 0;
+      lots.forEach(l=>{
+        const v=valOf(l);
+        if(v!=null){
+          sumVal += v;
+          if(['gold','mesghal','ounce','coin'].includes(l.kind)){ sumGold += v; remGold += l.remaining; }
+          else { sumDollar += v; remDollar += l.remaining; }
+        }
+      });
+    } else {
+      lots.forEach(l=>{
+        if(['gold','mesghal','ounce','coin'].includes(l.kind)) remGold += l.remaining;
+        else remDollar += l.remaining;
+      });
+    }
+    document.getElementById('sum-remaining').textContent = fmt(sumRem) + ' تومان';
+    const sumRealEl=document.getElementById('sum-realized'); if(sumRealEl) sumRealEl.innerHTML = `<span class="${sumReal>=0?'gain-pos':'gain-neg'}">${fmt(sumReal)} تومان</span>`;
+    document.getElementById('summary-count').textContent = lots.length ? `${lots.length} دارایی` : '';
+    if(sumVal==null){
+      const vEl=document.getElementById('sum-value'); if(vEl) vEl.textContent='—';
+      document.getElementById('sum-unrealized').textContent='—';
+      document.getElementById('sum-gold').textContent='—';
+      document.getElementById('sum-dollar').textContent='—';
+      document.getElementById('summary-hint').textContent='برای محاسبه ارزش، «دریافت قیمت» را بزن.';
+    } else {
+      const unreal = sumVal - sumRem;
+      const unrealGold = sumGold - remGold;
+      const unrealDollar = sumDollar - remDollar;
+      const vEl2=document.getElementById('sum-value'); if(vEl2) vEl2.textContent = fmt(sumVal) + ' تومان';
+      document.getElementById('sum-unrealized').innerHTML = `<span class="${unreal>=0?'gain-pos':'gain-neg'}">${fmt(unreal)} تومان</span>`;
+      document.getElementById('sum-gold').innerHTML = `<span class="${unrealGold>=0?'gain-pos':'gain-neg'}">${fmt(unrealGold)} تومان</span>`;
+      document.getElementById('sum-dollar').innerHTML = `<span class="${unrealDollar>=0?'gain-pos':'gain-neg'}">${fmt(unrealDollar)} تومان</span>`;
+      document.getElementById('summary-hint').textContent = quote ? `قیمت ${quote.date} ${quote.time} · ${lots.length} دارایی` : '';
+    }
+  })();
+ }catch(e){
+  err.style.display='block'; err.textContent=e.message||'دریافت انجام نشد؛ قیمت قبلی حفظ شد.';
+ }finally{ btn.disabled=false; btn.textContent='دریافت قیمت'; }
+}
+document.getElementById('quote-btn').addEventListener('click', ()=>fetchQuote(true));
+document.getElementById('funding').addEventListener('change', e=>{
+ const v=e.target.value;
+ document.getElementById('hesab-row').style.display=(v==='opening'?'none':'');
+ document.getElementById('mablagh-row').style.display=(v==='existing'?'none':'');
+ document.getElementById('tarikh-row').style.display=(v==='existing'?'none':'');
+ document.getElementById('hadaf-row').style.display=(v==='goal'?'':'none');
+ document.getElementById('existing-row').style.display=(v==='existing'?'':'none');
+});
+document.getElementById('darayi-noe').addEventListener('change', e=>{
+ const v=e.target.value;
+ document.getElementById('karat-row').style.display=(v==='gold'?'':'none');
+ document.getElementById('coin-row').style.display=(v==='coin'?'':'none');
+ document.getElementById('bourse-row').style.display=(v==='bourse'?'':'none');
+ const lbl=document.querySelector('label.tanzim-tozih input[name="meghdar"]')?.parentElement;
+ if(lbl){
+   const map={gold:'مقدار — گرم', mesghal:'مقدار — مثقال', ounce:'مقدار — انس', coin:'تعداد سکه', dollar:'مقدار — دلار', euro:'مقدار — یورو', tether:'مقدار — تتر', bitcoin:'مقدار — بیت‌کوین', bourse:'تعداد سهم'};
+   lbl.firstChild.textContent = (map[v]||'مقدار') + ':';
+ }
+});
+(function(){
+ const sel=document.getElementById('darayi-noe'); if(sel) sel.dispatchEvent(new Event('change'));
+})();
+// نمایش فوری قیمت کش شده
+(function(){
+  if(quote){
+    try{
+      const q=quote;
+      const box=document.getElementById('quote-content');
+      const grid=document.getElementById('market-grid');
+      if(box) box.innerHTML=`هر دلار: ${q.dollar.toLocaleString('fa-IR')} تومان · هر گرم طلا ۱۸ عیار: ${q.gold.toLocaleString('fa-IR')} تومان`;
+      const timeEl=document.getElementById('quote-time');
+      if(timeEl && q.date) timeEl.textContent=`آخرین آپدیت: ${q.date} ${q.time} (کش)`;
+      const fmt2=(n)=> n==null? '—' : Number(n).toLocaleString('fa-IR');
+      if(grid && q.extra){
+        const ex=q.extra||{}; const items=[];
+        if(ex.ounce!=null) items.push(['انس طلا', ex.ounce]);
+        if(ex.mesghal!=null) items.push(['مثقال طلا', ex.mesghal]);
+        if(q.gold!=null) items.push(['طلا ۱۸ عیار', q.gold]);
+        if(ex.coin!=null) items.push(['سکه امامی', ex.coin]);
+        if(q.dollar!=null) items.push(['دلار', q.dollar]);
+        if(ex.euro!=null) items.push(['یورو', ex.euro]);
+        if(ex.bitcoin!=null) items.push(['بیت‌کوین', ex.bitcoin]);
+        if(ex.tether!=null) items.push(['تتر', ex.tether]);
+        if(ex.bourse!=null) items.push(['بورس', ex.bourse]);
+        if(items.length){
+          grid.innerHTML = items.map(([k,v])=> `<div style="padding:6px;background:var(--sath);border:1px solid var(--khat);border-radius:10px"><div class="muted" style="font-size:11px">${k}</div><div style="font-weight:700;margin-top:4px">${fmt2(v)} تومان</div></div>`).join('');
+          grid.style.display='grid';
+        }
+      }
+    }catch(e){}
+  }
+})();
+if(lots.length) fetchQuote(true);
+else {
+  // حتی بدون دارایی، قیمت را نشان بده
+  fetchQuote(true);
+}
+// init summary without price
+(function(){
+  const sumRem = lots.reduce((s,l)=>s+l.remaining,0);
+  const sumReal = lots.reduce((s,l)=>s+l.realized,0);
+  const sumValEl=document.getElementById('sum-remaining');
+  if(sumValEl){
+    document.getElementById('sum-remaining').textContent = (sumRem/10).toLocaleString('fa-IR') + ' تومان';
+    const srInit=document.getElementById('sum-realized'); if(srInit) srInit.innerHTML = `<span class="${sumReal>=0?'gain-pos':'gain-neg'}">${(sumReal/10).toLocaleString('fa-IR')} تومان</span>`;
+    document.getElementById('summary-count').textContent = lots.length ? `${lots.length} دارایی` : '';
+    const vElInit=document.getElementById('sum-value'); if(vElInit) vElInit.textContent='—';
+    document.getElementById('sum-unrealized').textContent='—';
+    const sg=document.getElementById('sum-gold'); if(sg) sg.textContent='—';
+    const sd=document.getElementById('sum-dollar'); if(sd) sd.textContent='—';
+  }
+})();
+setInterval(()=>{ if(document.visibilityState==='visible') fetchQuote(true); }, 300000);
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6547002d8faaf45',t:'MTc5NjQ4ODI0OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6547002d8faaf45',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

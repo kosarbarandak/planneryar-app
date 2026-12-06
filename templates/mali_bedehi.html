@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بدهی، طلب و اقساط | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.debt-page { max-width:1100px; padding-block:28px; }
+.debt-head,.debt-row,.debt-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.debt-page h1 { font-size:20px; }.debt-page h2 { font-size:15px; margin:0; }.debt-page h3 { font-size:13px; margin:0; }
+.debt-page .jabe { padding:20px; margin-block:20px; }
+.debt-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-block:22px; }
+.debt-metric { padding:18px; border:1px solid rgba(157,139,205,.3); border-radius:14px; background:rgba(136,119,207,.08); font-size:12px; }
+.debt-metric b { display:block; margin-block-start:12px; font-size:20px; }
+.debt-help { font-size:12px; line-height:2; color:var(--matn-3); margin-block:14px; overflow-wrap:anywhere; }
+.debt-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-block-start:24px; }
+.debt-field { display:grid; gap:9px; font-size:12px; min-width:0; }
+.debt-field input,.debt-field select,.debt-field textarea { box-sizing:border-box; width:100%; font:inherit; color:var(--matn); background:var(--sath-2); border:1px solid rgba(157,139,205,.35); border-radius:10px; padding:11px 12px; line-height:1.9; min-width:0; }
+.debt-full { grid-column:1/-1; }
+.debt-dialog { position:fixed; inset:0; margin:auto; width:min(660px,calc(100vw - 32px)); max-height:85vh; box-sizing:border-box; overflow:auto; border-radius:18px; border:1px solid rgba(157,139,205,.5); padding:22px; color:var(--matn); background:var(--sath); }
+.debt-dialog::backdrop { background:rgba(4,7,15,.75); backdrop-filter:blur(4px); }
+.debt-error { border:1px solid #d17598; padding:14px; border-radius:10px; font-size:12px; line-height:2; }
+.debt-item { padding:18px; border:1px solid rgba(157,139,205,.28); border-radius:14px; margin-block:16px; }
+.debt-page summary { cursor:pointer; padding-block:10px; font-size:12px; line-height:1.9; }
+.debt-badge { display:inline-block; font-size:10px; padding:4px 8px; border-radius:6px; background:rgba(157,139,205,.12); }
+.debt-due { border-bottom:1px solid rgba(157,139,205,.2); padding-block:10px; font-size:12px; line-height:1.9; }
+.debt-overdue { color:#dc809b; }.debt-void { opacity:.65; }
+.debt-page [hidden] { display:none!important; }.debt-actions .btn:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:650px){.debt-metrics { grid-template-columns:1fr; }.debt-field { grid-column:1/-1; }.debt-page .jabe { padding:16px 12px; }.debt-dialog { padding:18px 14px; }}
+
+.record-filter { display:grid; grid-template-columns:minmax(0,2fr) minmax(140px,1fr) auto; gap:12px; align-items:end; margin-block:18px; }
+.record-filter label { display:grid; gap:8px; font-size:12px; min-width:0; }
+.record-filter input,.record-filter select { box-sizing:border-box; width:100%; min-width:0; padding:10px 12px; border:1px solid rgba(157,139,205,.35); border-radius:9px; color:var(--matn); background:var(--sath-2); font:inherit; line-height:1.9; }
+.record-summary,.record-no-match { font-size:12px; line-height:2; color:var(--matn-3); margin-block:14px; overflow-wrap:anywhere; }
+[data-record-list] [hidden] { display:none!important; }
+@media(max-width:550px){.record-filter { grid-template-columns:1fr; }}
+</style>
+</head>
+<body><main class="safhe debt-page">
+<div class="debt-head"><h1>بدهی، طلب و اقساط</h1><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}#money-planning">بازگشت به برنامه مالی</a></div>
+{% if khata %}<p class="debt-error" role="alert">{{ khata }}؛ عملیات ناقص ذخیره نشده است.</p>{% endif %}
+<div class="debt-metrics"><div class="debt-metric">مانده بدهی من<b>{{ pool(jam_bedehi) }} تومان</b></div><div class="debt-metric">مانده طلب من<b>{{ pool(jam_talab) }} تومان</b></div><div class="debt-metric">پرونده دارای سررسید گذشته<b>{{ fa(tedad_dir) }}</b></div></div>
+<div class="debt-actions"><button class="btn btn--asli" type="button" data-open="debt-new">بدهی / طلب جدید</button><button class="btn" type="button" data-open="debt-pay" {% if not (hesabha | rejectattr('arshiv') | list) or not (bedehiha | selectattr('baghi','gt',0) | list) %}disabled{% endif %}>ثبت پرداخت / دریافت</button></div>
+<p class="debt-help">قرض گرفتن درآمد نیست؛ قرض دادن هزینه مصرفی نیست. تسویه فقط مانده بدهی یا طلب و موجودی حساب را تغییر می دهد. هیچ پرداخت بانکی واقعی انجام نمی شود.</p>
+<section class="jabe" id="debt-records" data-record-list data-show-all="{{ 'true' if khata or (edit is defined and edit) else 'false' }}"><h2>پرونده ها و سوابق</h2><div class="record-filter" data-record-tools hidden><label>جستجو در نام و توضیح<input type="search" autocomplete="off" placeholder="بخشی از نام یا توضیح"></label><label>نمایش وضعیت<select><option value="active">در جریان</option><option value="closed">تسویه شده</option><option value="canceled">لغو شده</option><option value="all">همه سوابق</option></select></label><button class="btn" type="button">نمایش همه / پاک کردن جستجو</button></div><p class="record-summary" data-record-summary aria-live="polite"></p><p class="record-no-match" data-record-empty hidden>موردی مطابق این فیلتر پیدا نشد. برای دیدن سوابق، «نمایش همه» را بزن.</p><noscript><p class="record-summary">جستجو و فیلتر به جاوااسکریپت نیاز دارند؛ فعلا همه سوابق نمایش داده می شوند.</p></noscript>
+{% for b in bedehiha %}<article id="debt-case-{{ b.id }}" data-record-state="{{ 'canceled' if b.laghv else ('closed' if b.baghi==0 else 'active') }}" data-record-search="{{ b.shakhs }} {{ b.tozih }}" class="debt-item {% if b.laghv %}debt-void{% endif %}"><div class="debt-row"><h3>{{ b.shakhs }} · {{ 'بدهی من' if b.noe=='bedehi' else 'طلب من' }}</h3><span class="debt-badge">{{ 'لغو شده' if b.laghv else ('تسویه شده' if b.baghi==0 else 'در جریان') }}</span></div>
+<p class="debt-help">مبلغ شروع ثبت: {{ pool(b.mablagh) }} · تسویه فعال: {{ pool(b.tasvie) }} · <b>مانده: {{ pool(b.baghi) }} تومان</b></p>
+<p class="debt-help">شروع ثبت {{ fa(b.tarikh) }}{% if b.mohlat %} · سررسید {{ fa(b.mohlat) }}{% endif %} · {{ 'متصل به هزینه مشترک؛ بدون برداشت یا دریافت اولیه تکراری' if b.moshtarak_id else ('قدیمی؛ بدون اثر اولیه روی موجودی' if b.mabda=='ghadimi' else 'جدید؛ با اثر اولیه روی موجودی حساب ' ~ hesab_map[b.hesab_id]) }}</p>
+{% if b.tozih %}<p class="debt-help">{{ b.tozih }}</p>{% endif %}
+{% if not b.laghv %}<p class="debt-help"><a class="btn" href="{{ url_for('mali_bedehi_safhe',virayesh=b.id) }}#debt-edit">ویرایش مشخصات پرونده</a></p>{% endif %}
+{% if b.virayeshha %}<details><summary>تاریخچه ویرایش مشخصات ({{ fa(b.virayeshha|length) }})</summary>{% for e in b.virayeshha %}<div class="debt-due"><p>نام: {{ e.ghabl.shakhs }} ← {{ e.baad.shakhs }}</p><p>سررسید تکی: {{ fa(e.ghabl.mohlat) if e.ghabl.mohlat else 'ندارد' }} ← {{ fa(e.baad.mohlat) if e.baad.mohlat else 'ندارد' }}</p>{% if e.ghabl.tozih!=e.baad.tozih %}<p>توضیح قبلی: {{ e.ghabl.tozih or 'بدون توضیح' }}</p><p>توضیح جدید: {{ e.baad.tozih or 'بدون توضیح' }}</p>{% endif %}<p>مبلغ، اقساط و تسویه ها در این ویرایش تغییر نکرده اند.</p></div>{% endfor %}</details>{% endif %}
+{% if b.dir %}<p class="debt-overdue debt-help">این پرونده سررسید پرداخت نشده در گذشته دارد.</p>{% endif %}
+{% if b.aghsat %}<details><summary>برنامه {{ fa(b.aghsat | length) }} قسط</summary><p class="debt-help">تسویه های واقعی به ترتیب سررسید، از قدیمی ترین قسط محاسبه می شوند. رسیدن موعد به معنی پرداخت شدن نیست.</p>{% for g in b.aghsat %}<div class="debt-due {% if g.dir and not b.laghv %}debt-overdue{% endif %}">{{ fa(g.mohlat) }} · {{ pool(g.mablagh) }} تومان · باقی مانده {{ pool(g.baghi) }}{% if g.baghi==0 %} · پوشش داده شده{% endif %}</div>{% endfor %}</details>{% endif %}
+<details><summary>تاریخچه تسویه ها — {{ fa(b.pardakhts | length) }} رکورد</summary>{% for p in b.pardakhts %}<div class="debt-due"><p>{{ fa(p.tarikh) }} · {{ pool(p.mablagh) }} تومان · {{ hesab_map[p.hesab_id] }} · {{ 'لغو شده' if p.hazf else 'انجام شده' }}</p>{% if p.tozih %}<p class="debt-help">{{ p.tozih }}</p>{% endif %}{% if not b.laghv %}<form method="post" onsubmit="return confirm('اثر این تسویه روی مانده پرونده و موجودی حساب تغییر می کند. ادامه می دهی؟')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="{{ 'tasvie_bazgardani' if p.hazf else 'tasvie_hazf' }}"><input type="hidden" name="rid" value="{{ p.id }}"><input type="hidden" name="noskhe" value="{{ p.noskhe }}"><button class="btn" type="submit">{{ 'بازگردانی تسویه' if p.hazf else 'لغو تسویه اشتباه' }}</button></form>{% endif %}</div>{% else %}<p class="debt-help">هنوز پرداخت یا دریافتی ثبت نشده است.</p>{% endfor %}</details>
+{% if b.moshtarak_id %}<p class="debt-help"><a class="bazeh-dokme" href="{{ url_for('mali_moshtarak_safhe') }}#shared-history">دیدن هزینه مشترک و اصلاح سهم ها</a></p>{% endif %}
+{% if not b.laghv and b.tasvie==0 and not b.moshtarak_id %}<details><summary>لغو پرونده اشتباه</summary><p class="debt-help">این کار ثبت اولیه را لغو می کند؛ اگر پرونده جدید با جابه جایی پول بوده، اثر اولیه آن روی موجودی هم برداشته می شود. فقط برای اصلاح ثبت اشتباه استفاده کن.</p><form method="post" onsubmit="return confirm('پرونده اشتباه و اثر اولیه آن روی موجودی لغو شود؟')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="bedehi_laghv"><input type="hidden" name="rid" value="{{ b.id }}"><button class="btn" type="submit">تایید لغو ثبت اشتباه</button></form></details>{% endif %}
+</article>{% else %}<p class="debt-help">هنوز بدهی یا طلبی ثبت نکرده ای. برای بدهی قدیمی، فقط مانده ای را وارد کن که از این لحظه پیگیری می کنی.</p>{% endfor %}</section>
+<dialog class="debt-dialog" id="debt-new" data-auto="{{ 'true' if khata and values.get('amal')=='bedehi' else 'false' }}"><div class="debt-row"><h2>ثبت بدهی یا طلب</h2><button class="btn" type="button" data-close>بستن</button></div>{% if khata and values.get('amal')=='bedehi' %}<p class="debt-error">{{ khata }}</p>{% endif %}
+<form method="post" class="debt-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="bedehi"><input type="hidden" name="darkhast" value="{{ key_new }}">
+<label class="debt-field">نام شخص<input name="shakhs" maxlength="60" required value="{{ values.get('shakhs','') }}"></label><label class="debt-field">نوع<select name="noe"><option value="bedehi" {% if values.get('noe')=='bedehi' %}selected{% endif %}>من بدهکارم</option><option value="talab" {% if values.get('noe')=='talab' %}selected{% endif %}>من طلبکارم</option></select></label>
+<label class="debt-field">مبلغ شروع پیگیری به تومان<input name="mablagh" inputmode="numeric" required value="{{ values.get('mablagh','') if values.get('amal')=='bedehi' else '' }}"></label><label class="debt-field">تاریخ شروع ثبت شمسی<input name="tarikh" dir="ltr" required value="{{ values.get('tarikh',emrooz) }}"></label>
+<label class="debt-field debt-full">اثر اولیه روی موجودی<select name="mabda" id="debt-origin"><option value="ghadimi" {% if values.get('mabda','ghadimi')=='ghadimi' %}selected{% endif %}>قدیمی؛ در موجودی اولیه حساب لحاظ شده، دوباره پول جابه جا نشود</option><option value="jadid" {% if values.get('mabda')=='jadid' %}selected{% endif %}>جدید؛ واقعا همین مبلغ را دریافت یا پرداخت کرده ام</option></select></label>
+<label class="debt-field" id="debt-account">حساب جابه جایی اولیه<select name="hesab_id"><option value="">انتخاب حساب</option>{% for a in hesabha if not a.arshiv %}<option value="{{ a.id }}" {% if values.get('hesab_id')|string==a.id|string %}selected{% endif %}>{{ a.esm }}</option>{% endfor %}</select></label>
+<label class="debt-field">تعداد اقساط (اختیاری؛ صفر یعنی بدون اقساط)<input name="tedad" inputmode="numeric" value="{{ values.get('tedad','0') }}"></label><label class="debt-field">اولین سررسید قسط (اگر اقساط داری)<input name="avalin" dir="ltr" placeholder="1405-08-01" value="{{ values.get('avalin','') }}"></label><label class="debt-field">سررسید تکی (فقط بدون اقساط؛ اختیاری)<input name="mohlat" dir="ltr" value="{{ values.get('mohlat','') }}"></label>
+<label class="debt-field debt-full">توضیح (اختیاری)<textarea name="tozih" rows="2" maxlength="500">{{ values.get('tozih','') if values.get('amal')=='bedehi' else '' }}</textarea></label><p class="debt-help debt-full">اقساط این مرحله ماهانه اند؛ اگر روز موعد در ماهی نباشد، آخر همان ماه انتخاب می شود. مبلغ اقساط با اختلاف حداکثر یک تومان تقسیم می شود. کارمزد یا سود خودکار محاسبه نمی شود.</p><button class="btn btn--asli" type="submit">ثبت پرونده</button></form></dialog>
+<dialog class="debt-dialog" id="debt-pay" data-auto="{{ 'true' if khata and values.get('amal')=='tasvie' else 'false' }}"><div class="debt-row"><h2>تسویه واقعی؛ پرداخت یا دریافت</h2><button class="btn" type="button" data-close>بستن</button></div>{% if khata and values.get('amal')=='tasvie' %}<p class="debt-error">{{ khata }}</p>{% endif %}<form method="post" class="debt-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="tasvie"><input type="hidden" name="darkhast" value="{{ key_pay }}"><label class="debt-field debt-full">پرونده<select name="bedehi_id" required>{% for b in bedehiha if b.baghi>0 and not b.laghv %}<option value="{{ b.id }}">{{ b.shakhs }} · {{ 'پرداخت بدهی' if b.noe=='bedehi' else 'دریافت طلب' }} · مانده {{ pool(b.baghi) }}</option>{% endfor %}</select></label><label class="debt-field">حساب<select name="hesab_id" required>{% for a in hesabha if not a.arshiv %}<option value="{{ a.id }}">{{ a.esm }}</option>{% endfor %}</select></label><label class="debt-field">مبلغ تسویه به تومان<input name="mablagh" inputmode="numeric" required></label><label class="debt-field">تاریخ شمسی<input name="tarikh" dir="ltr" value="{{ emrooz }}" required></label><label class="debt-field debt-full">توضیح (اختیاری)<textarea name="tozih" rows="2" maxlength="500"></textarea></label><p class="debt-help debt-full">فقط مبلغ واقعا انجام شده را ثبت کن؛ اثر موجودی خودکار ثبت می شود. همین تسویه را دوباره در تراکنش عادی وارد نکن.</p><button class="btn btn--asli" type="submit">ثبت تسویه انجام شده</button></form></dialog>
+{% if edit %}
+<dialog class="debt-dialog" id="debt-edit" data-auto="true">
+<div class="debt-row"><h2>ویرایش مشخصات بدهی یا طلب</h2><a class="bazeh-dokme" href="{{ url_for('mali_bedehi_safhe') }}#debt-case-{{ edit.id }}">بستن</a></div>
+{% if khata and values.get('amal')=='bedehi_virayesh' %}<p class="debt-error" role="alert">{{ khata }}</p>{% endif %}
+<form method="post" class="debt-form" id="debt-edit-form">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="bedehi_virayesh"><input type="hidden" name="rid" value="{{ edit.id }}"><input type="hidden" name="noskhe" value="{{ edit_values.get('noskhe',edit.edit_noskhe) }}">
+<label class="debt-field debt-full">نام شخص<input name="shakhs" maxlength="60" required value="{{ edit.shakhs if edit.moshtarak_id else edit_values.get('shakhs','') }}" {% if edit.moshtarak_id %}readonly{% endif %}></label>
+{% if edit.moshtarak_id %}<p class="debt-help debt-full">این پرونده به هزینه مشترک وصل است؛ نام شخص از سهم افراد گرفته شده و اینجا ثابت می ماند.</p>{% endif %}
+{% if edit.aghsat %}<input type="hidden" name="mohlat" value="{{ edit.mohlat }}"><p class="debt-help debt-full">این پرونده اقساطی است. موعد و مبلغ اقساط از این فرم تغییر نمی کنند.</p>{% else %}<label class="debt-field debt-full">سررسید تکی شمسی (اختیاری)<input name="mohlat" dir="ltr" placeholder="1405-12-01" value="{{ edit_values.get('mohlat','') }}"></label>{% endif %}
+<label class="debt-field debt-full">توضیح (اختیاری)<textarea name="tozih" rows="3" maxlength="500">{{ edit_values.get('tozih','') }}</textarea></label>
+<p class="debt-help debt-full">این فرم فقط مشخصات را ویرایش می کند. مبلغ اصلی {{ pool(edit.mablagh) }} تومان، تاریخ شروع {{ fa(edit.tarikh) }}، نوع بدهی یا طلب، حساب و تمام تسویه ها ثابت می مانند. ویرایش نام در نمایش سوابق همین پرونده هم دیده می شود؛ نام قبلی در تاریخچه تغییرات محفوظ است.</p>
+<button class="btn btn--asli" type="submit">ذخیره مشخصات پرونده</button>
+</form>
+</dialog>
+{% endif %}
+</main><script>
+(function(){
+ document.querySelectorAll('[data-open]').forEach(function(b){b.addEventListener('click',function(){const d=document.getElementById(b.dataset.open);if(d&&!d.open)d.showModal();});});
+ document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('dialog').close();});});
+ const origin=document.getElementById('debt-origin'),account=document.getElementById('debt-account');
+ function update(){const on=origin.value==='jadid';account.hidden=!on;account.querySelector('select').disabled=!on;account.querySelector('select').required=on;}
+ origin.addEventListener('change',update);update();
+ const auto=document.querySelector('[data-auto="true"]');if(auto)auto.showModal();
+})();
+</script>
+<script>
+(function(){
+ function normal(text){return text.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c));}).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));}).replace(/[٬,]/g,'').replace(/\s+/g,' ').trim();}
+ document.querySelectorAll('[data-record-list]').forEach(function(list){
+  const cards=Array.from(list.querySelectorAll('[data-record-state]'));
+  const tools=list.querySelector('[data-record-tools]'),search=tools.querySelector('input'),select=tools.querySelector('select'),reset=tools.querySelector('button');
+  const summary=list.querySelector('[data-record-summary]'),empty=list.querySelector('[data-record-empty]');
+  const key='planner-record-state:'+location.pathname+':'+list.id;
+  tools.hidden=false;
+  Array.from(select.options).forEach(function(option){const n=cards.filter(function(card){return option.value==='all'||card.dataset.recordState===option.value;}).length;option.textContent+=' ('+n.toLocaleString('fa-IR')+')';});
+  try{const saved=sessionStorage.getItem(key);if(Array.from(select.options).some(function(o){return o.value===saved;}))select.value=saved;}catch(e){}
+  if(list.dataset.showAll==='true')select.value='all';
+  const texts=new Map(cards.map(function(card){return [card,normal(card.dataset.recordSearch||card.textContent)];}));
+  function update(){
+   const words=normal(search.value).split(' ').filter(Boolean);let n=0;
+   cards.forEach(function(card){const match=(select.value==='all'||select.value===card.dataset.recordState)&&words.every(function(word){return texts.get(card).includes(word);});card.hidden=!match;if(match)n++;});
+   summary.textContent='نمایش '+n.toLocaleString('fa-IR')+' از '+cards.length.toLocaleString('fa-IR')+' مورد؛ این فیلتر فقط نمایش را تغییر می دهد، نه مبلغ ها یا گزارش ها را.';
+   empty.hidden=n!==0||cards.length===0;
+   try{sessionStorage.setItem(key,select.value);}catch(e){}
+  }
+  function revealHash(){
+   const id=location.hash.slice(1),target=document.getElementById(id);
+   const card=target&&target.closest('[data-record-state]');
+   if(card&&list.contains(card)){select.value='all';search.value='';update();card.scrollIntoView({block:'center'});}
+  }
+  search.addEventListener('input',update);select.addEventListener('change',update);
+  reset.addEventListener('click',function(){select.value='all';search.value='';update();search.focus();});
+  window.addEventListener('hashchange',revealHash);update();revealHash();
+ });
+})();
+</script>
+
+</body>
+</html>

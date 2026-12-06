@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="{{ theme }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}پلنر{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=chalesh-circle">
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="Planner.toggleSidebar()"></div>
+
+<div class="app">
+
+  {# ============ نوار کناری ============ #}
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="brand__logo">◈</div>
+      <div>
+        <span class="brand__name">پلنر</span>
+        <span class="brand__ver">نسخه ۱.۰</span>
+      </div>
+    </div>
+
+    <div class="user-card">
+      <div class="avatar">{{ user_name[0] if user_name else '؟' }}</div>
+      <div>
+        <span class="user-card__name">{{ user_name }}</span>
+        <span class="user-card__role">
+          {{ active_template.name if active_template else 'قالبی انتخاب نشده' }}
+        </span>
+      </div>
+    </div>
+
+    {# ---- منوی درختی محصولات ---- #}
+    <div class="section-title">فروشگاه</div>
+    <div class="tree">
+      {% macro render_node(node, depth) %}
+        <div class="tree__node {% if depth < 3 %}is-open{% endif %}">
+          <div class="tree__row
+                      {% if node.children %}has-children{% endif %}
+                      {% if active_template and node.template
+                            and node.template.id == active_template.id %}is-active{% endif %}
+                      {% if not node.children and not node.template %}is-disabled{% endif %}"
+               {% if node.children %}
+                 onclick="Planner.toggleNode(this)"
+               {% elif node.template %}
+                 onclick="location.href='{{ url_for('select_template', slug=node.slug) }}'"
+               {% endif %}>
+            <span class="tree__arrow">{% if node.children %}▼{% endif %}</span>
+            <span class="tree__icon">{{ node.icon }}</span>
+            <span class="tree__label">{{ node.name }}</span>
+            {% if node.children %}
+              <span class="tree__count">{{ fa(node.children|length) }}</span>
+            {% endif %}
+          </div>
+          {% if node.children %}
+            <div class="tree__children">
+              {% for child in node.children %}{{ render_node(child, depth + 1) }}{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endmacro %}
+
+      {% for node in nav_tree %}{{ render_node(node, 0) }}{% endfor %}
+    </div>
+
+    {# ---- منوی پلنر ---- #}
+    {% if active_template %}
+    <div class="section-title">پلنر من</div>
+    <nav class="nav">
+      <a class="tree__row {% if request.endpoint == 'today' %}is-active{% endif %}"
+         href="{{ url_for('today') }}">
+        <span class="tree__icon">☀️</span><span class="tree__label">امروز</span>
+      </a>
+      <a class="tree__row {% if request.endpoint == 'calendar_view' %}is-active{% endif %}"
+         href="{{ url_for('calendar_view') }}">
+        <span class="tree__icon">📅</span><span class="tree__label">تقویم</span>
+      </a>
+      <a class="tree__row {% if request.endpoint == 'progress_view' %}is-active{% endif %}"
+         href="{{ url_for('progress_view') }}">
+        <span class="tree__icon">📈</span><span class="tree__label">پیشرفت</span>
+      </a>
+      <a class="tree__row {% if request.endpoint == 'review_view' %}is-active{% endif %}"
+         href="{{ url_for('review_view') }}">
+        <span class="tree__icon">🔄</span><span class="tree__label">مرور هفتگی</span>
+      </a>
+      <a class="tree__row" href="{{ url_for('print_view') }}" target="_blank">
+        <span class="tree__icon">🖨️</span><span class="tree__label">چاپ هفته</span>
+      </a>
+      <a class="tree__row" href="{{ url_for('logout') }}">
+        <span class="tree__icon">🚪</span><span class="tree__label">خروج</span>
+      </a>
+    </nav>
+    {% endif %}
+
+    <div class="sidebar__footer">
+      <div class="theme-switch">
+        <button class="{% if theme == 'dark' %}is-active{% endif %}"
+                onclick="Planner.setTheme('dark', this)">🌙 تیره</button>
+        <button class="{% if theme == 'light' %}is-active{% endif %}"
+                onclick="Planner.setTheme('light', this)">☀️ روشن</button>
+      </div>
+    </div>
+  </aside>
+
+  {# ============ محتوای اصلی ============ #}
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        {% if breadcrumb %}
+        <div class="breadcrumb">
+          {% for item in breadcrumb %}
+            {% if loop.last %}<b>{{ item.name }}</b>{% else %}
+              <span>{{ item.name }}</span><span>›</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <h1>{% block heading %}{% endblock %}</h1>
+      </div>
+
+      <div class="topbar__actions">
+        <div class="date-chip">{{ today_label }}</div>
+        <button class="btn burger" onclick="Planner.toggleSidebar()">☰</button>
+        {% block actions %}{% endblock %}
+      </div>
+    </div>
+
+    <div class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash--{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+{% if active_template %}
+<nav class="mobile-nav">
+  <a href="{{ url_for('today') }}"
+     class="{% if request.endpoint == 'today' %}is-active{% endif %}"><i>☀️</i>امروز</a>
+  <a href="{{ url_for('calendar_view') }}"
+     class="{% if request.endpoint == 'calendar_view' %}is-active{% endif %}"><i>📅</i>تقویم</a>
+  <a href="{{ url_for('progress_view') }}"
+     class="{% if request.endpoint == 'progress_view' %}is-active{% endif %}"><i>📈</i>پیشرفت</a>
+  <a href="{{ url_for('review_view') }}"
+     class="{% if request.endpoint == 'review_view' %}is-active{% endif %}"><i>🔄</i>مرور</a>
+  <a href="#" onclick="Planner.toggleSidebar(); return false"><i>☰</i>منو</a>
+</nav>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6593a5ccc1b68e9',t:'MTc5NjUzODQ4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6593a5ccc1b68e9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
