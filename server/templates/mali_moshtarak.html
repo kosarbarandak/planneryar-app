@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>هزینه مشترک | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+<style>
+.shared-page { max-width:1100px; padding-block:28px; }
+.shared-page h1 { font-size:21px; margin:0; }.shared-page h2 { font-size:15px; margin:0; }.shared-page h3 { font-size:13px; margin:0; }
+.shared-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+.shared-nav,.shared-tools { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:10px; margin-block:18px; }
+.shared-help { font-size:12px; line-height:2; color:var(--matn-3); overflow-wrap:anywhere; margin-block:14px; }
+.shared-page .jabe { padding:20px; margin-block:20px; }
+.shared-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-block:20px; }
+.shared-field { display:grid; gap:8px; font-size:12px; min-width:0; }
+.shared-field input,.shared-field select,.shared-field textarea { width:100%; box-sizing:border-box; padding:10px 12px; font:inherit; line-height:1.9; color:var(--matn); background:var(--sath-2); border:1px solid rgba(157,139,205,.35); border-radius:9px; min-width:0; }
+.shared-full { grid-column:1/-1; }.shared-error { border:1px solid #cd7195; padding:14px; border-radius:10px; font-size:12px; line-height:2; }
+.shared-person { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:12px; padding:14px; border:1px solid rgba(157,139,205,.24); border-radius:10px; margin-block:12px; }
+.shared-item { padding:18px; border:1px solid rgba(157,139,205,.25); border-radius:12px; margin-block:16px; }.shared-void { opacity:.65; }
+.shared-page summary { cursor:pointer; padding-block:8px; font-size:13px; line-height:2; }
+.shared-page [hidden] { display:none!important; }
+.shared-good { color:#62b9aa; }.shared-bad { color:#dc809b; }
+@media(max-width:600px){.shared-form { grid-template-columns:1fr; }.shared-person { grid-template-columns:1fr; }.shared-page .jabe { padding:16px 12px; }.shared-item { padding:14px; }}
+
+.record-filter { display:grid; grid-template-columns:minmax(0,2fr) minmax(140px,1fr) auto; gap:12px; align-items:end; margin-block:18px; }
+.record-filter label { display:grid; gap:8px; font-size:12px; min-width:0; }
+.record-filter input,.record-filter select { box-sizing:border-box; width:100%; min-width:0; padding:10px 12px; border:1px solid rgba(157,139,205,.35); border-radius:9px; color:var(--matn); background:var(--sath-2); font:inherit; line-height:1.9; }
+.record-summary,.record-no-match { font-size:12px; line-height:2; color:var(--matn-3); margin-block:14px; overflow-wrap:anywhere; }
+[data-record-list] [hidden] { display:none!important; }
+@media(max-width:550px){.record-filter { grid-template-columns:1fr; }}
+</style>
+</head>
+<body>
+<main class="safhe shared-page">
+<div class="shared-row"><h1>هزینه مشترک و سهم افراد</h1><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}#money-history">بازگشت به تراکنش ها</a></div>
+<nav class="shared-nav" aria-label="بخش های مالی">
+<a class="btn" href="{{ url_for('mali_safhe') }}">مالی / نمای کلی</a>
+<a class="btn" href="{{ url_for('mali_safhe') }}#money-history">تراکنش ها</a>
+<a class="btn" href="{{ url_for('mali_safhe') }}#money-planning">برنامه مالی</a>
+<a class="btn" href="{{ url_for('mali_gozaresh_safhe') }}">گزارش ها</a>
+</nav>
+{% if khata %}<p class="shared-error" role="alert">{{ khata }}؛ هیچ ثبت ناقصی ذخیره نشده است.</p>{% endif %}
+<p class="shared-help">فقط سهم خودت هزینه مصرفی است. سهم دیگران، طلب تو و سهمی که دیگری برایت پرداخت کرده، بدهی تو است. تسویه را از «بدهی، طلب و اقساط» ثبت کن؛ دوباره تراکنش عادی نساز.</p>
+<section class="jabe" id="shared-paid-by-me">
+<h2>من کل هزینه را پرداخت کرده ام</h2>
+<p class="shared-help">ابتدا هزینه واقعی را یک بار از «ثبت تراکنش» وارد کن؛ اینجا همان هزینه را انتخاب کن. این ثبت دوباره از حساب پول کم نمی کند. هزینه دارای تقسیم دسته یا پول برگشتی فعال، تا برداشتن آن تنظیمات در این فهرست نمی آید.</p>
+<form method="get" class="shared-form">
+<label class="shared-field shared-full">هزینه واقعی پرداخت شده توسط من<select name="sanad_id" required><option value="">انتخاب هزینه</option>{% for c in hazineha %}<option value="{{ c.id }}" {% if selected and selected.id==c.id %}selected{% endif %}>{{ fa(c.tarikh) }} · {{ pool(c.mablagh) }} تومان · {{ c.tozih or 'بدون توضیح' }}</option>{% endfor %}</select></label>
+<div><button class="btn" type="submit" {% if not hazineha %}disabled{% endif %}>انتخاب و تعیین سهم ها</button></div>
+</form>
+{% if not hazineha %}<p class="shared-help">هزینه واجد شرایطی وجود ندارد. هزینه های مشترک قبلی را پایین همین صفحه می بینی.</p>{% endif %}
+{% if selected %}
+<form method="post" class="shared-form" id="shared-me-form" data-total="{{ selected.mablagh }}">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="sakhtan"><input type="hidden" name="noe" value="man"><input type="hidden" name="sanad_id" value="{{ selected.id }}"><input type="hidden" name="noskhe" value="{{ values.get('noskhe',selected.noskhe) }}"><input type="hidden" name="darkhast" value="{{ key_new }}">
+<label class="shared-field">عنوان هزینه مشترک<input name="esm" maxlength="80" required value="{{ values.get('esm','هزینه مشترک') }}"></label>
+<label class="shared-field">سهم خودم به تومان (صفر هم مجاز است)<input name="sahm_man" inputmode="numeric" required value="{{ values.get('sahm_man','') }}"></label>
+<div class="shared-full"><p class="shared-help">کل مبلغ پرداخت شده: <b>{{ pool(selected.mablagh) }} تومان</b> · تاریخ و دسته از هزینه اصلی گرفته می شوند.</p><div id="shared-people">
+{% for p in people %}
+<div class="shared-person">
+<label class="shared-field">نام شخص<input name="shakhs_{{ loop.index0 }}" maxlength="60" required value="{{ p.shakhs }}"></label>
+<label class="shared-field">سهم این شخص به تومان<input name="sahm_{{ loop.index0 }}" inputmode="numeric" required value="{{ p.mablagh }}"></label>
+<button class="btn" type="button" data-remove-person>حذف ردیف</button>
+</div>
+{% endfor %}
+</div><div class="shared-tools"><button class="btn" type="button" id="shared-add-person">افزودن شخص</button><button class="btn" type="button" id="shared-equal">تقسیم مساوی بین من و افراد بالا</button></div><p class="shared-help" id="shared-sum" aria-live="polite"></p></div>
+<label class="shared-field shared-full">توضیح (اختیاری)<textarea name="tozih" maxlength="500" rows="2">{{ values.get('tozih','') if values.get('noe')=='man' else '' }}</textarea></label>
+<div><button class="btn btn--asli" type="submit">ثبت سهم ها و طلب افراد</button></div>
+</form>
+{% endif %}
+</section>
+<section class="jabe" id="shared-paid-by-other">
+<details {% if khata and values.get('noe')=='digari' %}open{% endif %}>
+<summary>دیگری هزینه را پرداخت کرده و من سهم خودم را بدهکارم</summary>
+<p class="shared-help">برای این حالت از حساب تو برداشت اولیه ثبت نمی شود. سهم تو از تاریخ هزینه، در هزینه شخصی و بودجه دیده می شود و یک بدهی به پرداخت کننده ایجاد می شود. ثبت را دوباره در تراکنش عادی یا بدهی جدید وارد نکن. در گزارش یک حساب مشخص، هزینه غیرنقدی دیده نمی شود؛ در «همه حساب ها» دیده می شود.</p>
+<form method="post" class="shared-form" id="shared-other-form">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="sakhtan"><input type="hidden" name="noe" value="digari"><input type="hidden" name="darkhast" value="{{ key_new }}">
+<label class="shared-field">عنوان هزینه<input name="esm" maxlength="80" required value="{{ values.get('esm','') if values.get('noe')=='digari' else '' }}"></label>
+<label class="shared-field">نام پرداخت کننده<input name="pardakhtkonande" maxlength="60" required value="{{ values.get('pardakhtkonande','') }}"></label>
+<label class="shared-field">کل مبلغ هزینه به تومان<input name="mablagh" inputmode="numeric" required value="{{ values.get('mablagh','') }}"></label>
+<label class="shared-field">فقط سهم خودم به تومان<input name="sahm_man" inputmode="numeric" required value="{{ values.get('sahm_man','') if values.get('noe')=='digari' else '' }}"></label>
+<label class="shared-field">تاریخ واقعی هزینه شمسی<input name="tarikh" dir="ltr" required value="{{ values.get('tarikh',emrooz) }}"></label>
+<label class="shared-field">دسته هزینه<select name="daste_id" id="shared-category" required><option value="">انتخاب دسته</option>{% for c in dasteha %}<option value="{{ c.id }}" {% if values.get('daste_id')|string==c.id|string %}selected{% endif %}>{{ c.esm }}</option>{% endfor %}<option value="jadid" {% if values.get('daste_id')=='jadid' or not dasteha %}selected{% endif %}>دسته جدید...</option></select></label>
+<label class="shared-field shared-full" id="shared-new-category">نام دسته جدید<input name="daste_jadid" maxlength="60" value="{{ values.get('daste_jadid','') }}"></label>
+<label class="shared-field shared-full">توضیح (اختیاری)<textarea name="tozih" maxlength="500" rows="2">{{ values.get('tozih','') if values.get('noe')=='digari' else '' }}</textarea></label>
+<div><button class="btn btn--asli" type="submit">ثبت سهم من و بدهی به پرداخت کننده</button></div>
+</form>
+</details>
+</section>
+<section class="jabe" id="shared-history" data-record-list data-show-all="{{ 'true' if khata or (edit is defined and edit) else 'false' }}"><div class="record-filter" data-record-tools hidden><label>جستجو در نام و توضیح<input type="search" autocomplete="off" placeholder="بخشی از نام یا توضیح"></label><label>نمایش وضعیت<select><option value="active">در جریان</option><option value="closed">تسویه شده</option><option value="canceled">لغو شده</option><option value="all">همه سوابق</option></select></label><button class="btn" type="button">نمایش همه / پاک کردن جستجو</button></div><p class="record-summary" data-record-summary aria-live="polite"></p><p class="record-no-match" data-record-empty hidden>موردی مطابق این فیلتر پیدا نشد. برای دیدن سوابق، «نمایش همه» را بزن.</p><noscript><p class="record-summary">جستجو و فیلتر به جاوااسکریپت نیاز دارند؛ فعلا همه سوابق نمایش داده می شوند.</p></noscript>
+<div class="shared-row"><h2>هزینه های مشترک ثبت شده</h2><a class="btn" href="{{ url_for('mali_bedehi_safhe') }}">تسویه سهم ها / بدهی و طلب</a></div>
+{% for g in moshtarakha %}
+<article data-record-state="{{ 'canceled' if g.laghv else ('closed' if g.baghi==0 else 'active') }}" data-record-search="{{ g.esm }} {{ g.tozih }}{% for person in g.ashkhas %} {{ person.shakhs }}{% endfor %}" class="shared-item {{ 'shared-void' if g.laghv else '' }}">
+<div class="shared-row"><h3>{{ g.esm }}</h3><span class="shared-help">{{ 'لغو شده' if g.laghv else ('تسویه شده' if g.baghi==0 else 'در جریان') }}</span></div>
+<p class="shared-help">{{ fa(g.tarikh) }} · {{ 'پرداخت توسط من' if g.noe=='man' else 'پرداخت توسط دیگری' }} · مبلغ کل {{ pool(g.mablagh) }} · <b>هزینه شخصی من {{ pool(g.sahm_man) }} تومان</b></p>
+{% if g.sanad_id %}<p class="shared-help">تراکنش اصلی شماره {{ fa(g.sanad_id) }}؛ برداشت حساب همان مبلغ کل است، نه جمع دوباره سهم ها.</p>{% endif %}
+{% if g.tozih %}<p class="shared-help">{{ g.tozih }}</p>{% endif %}
+{% for p in g.ashkhas %}<p class="shared-help">{{ p.shakhs }} · {{ 'طلب من' if g.noe=='man' else 'بدهی من' }} {{ pool(p.mablagh) }} · تسویه فعال {{ pool(p.tasvie) }} · مانده {{ pool(p.baghi) }} تومان · <a class="bazeh-dokme" href="{{ url_for('mali_bedehi_safhe') }}#debt-case-{{ p.bedehi_id }}">دیدن پرونده و تسویه</a></p>{% endfor %}
+{% if not g.laghv %}<details><summary>اصلاح ثبت اشتباه</summary><p class="shared-help">برای تغییر سهم ها، ابتدا این ثبت را لغو و دوباره ایجاد کن. تا زمانی که تسویه فعال داشته باشد، لغو مجاز نیست. در حالت پرداخت توسط من، لغو فقط سهم بندی و طلب ها را برمی دارد؛ هزینه اصلی و برداشت حساب باقی می مانند و کل هزینه دوباره هزینه شخصی می شود. در حالت پرداخت توسط دیگری، هزینه غیرنقدی و بدهی مربوط لغو می شوند.</p><form method="post" onsubmit="return confirm('ثبت هزینه مشترک و پرونده های وابسته لغو شوند؟ توضیح اثر لغو را خوانده ای؟')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="laghv"><input type="hidden" name="rid" value="{{ g.id }}"><input type="hidden" name="noskhe" value="{{ g.noskhe }}"><button class="btn" type="submit">لغو ثبت مشترک اشتباه</button></form></details>{% endif %}
+</article>
+{% else %}<p class="shared-help">هنوز هزینه مشترکی ثبت نشده است. هیچ اطلاعات ساختگی اضافه نمی شود.</p>{% endfor %}
+</section>
+</main>
+<script>
+(function(){
+ const cat=document.getElementById('shared-category'),field=document.getElementById('shared-new-category');
+ function category(){const create=cat.value==='jadid'||cat.value==='';field.hidden=!create;const input=field.querySelector('input');input.disabled=!create;input.required=create;}
+ cat.addEventListener('change',category);category();
+ const form=document.getElementById('shared-me-form');if(!form)return;
+ const box=document.getElementById('shared-people'),add=document.getElementById('shared-add-person'),sum=document.getElementById('shared-sum');
+ function number(value){const s=value.trim().replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c));}).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));}).replace(/[,٬]/g,'');return /^\d+$/.test(s)?BigInt(s):null;}
+ function rows(){return Array.from(box.querySelectorAll('.shared-person'));}
+ function update(){
+  const list=rows();list.forEach(function(row,i){row.querySelector('[name^=shakhs_]').name='shakhs_'+i;row.querySelector('[name^=sahm_]').name='sahm_'+i;row.querySelector('[data-remove-person]').disabled=list.length===1;});add.disabled=list.length>=11;
+  const values=[form.elements.sahm_man.value].concat(list.map(function(row){return row.querySelector('[name^=sahm_]').value;})).map(number);
+  if(values.some(function(v){return v===null;})){sum.textContent='سهم خودت و همه افراد را کامل کن.';sum.className='shared-help';return;}
+  const total=values.reduce(function(a,b){return a+b;},0n),diff=BigInt(form.dataset.total)-total;
+  sum.textContent=diff===0n?'جمع سهم ها دقیقا برابر هزینه اصلی است.':'اختلاف با مبلغ اصلی: '+diff.toLocaleString('fa-IR')+' تومان';sum.className='shared-help '+(diff===0n?'shared-good':'shared-bad');
+ }
+ add.addEventListener('click',function(){if(rows().length>=11)return;const row=rows()[0].cloneNode(true);row.querySelectorAll('input').forEach(function(i){i.value='';});box.appendChild(row);update();});
+ box.addEventListener('click',function(event){const button=event.target.closest('[data-remove-person]');if(button&&rows().length>1){button.closest('.shared-person').remove();update();}});
+ form.addEventListener('input',update);
+ document.getElementById('shared-equal').addEventListener('click',function(){const list=rows(),count=BigInt(list.length+1),total=BigInt(form.dataset.total);if(total<count){sum.textContent='برای این تعداد نفر، سهم مثبت یک تومانی کافی نیست.';return;}const base=total/count,remainder=total%count;form.elements.sahm_man.value=String(base+(remainder>0n?1n:0n));list.forEach(function(row,i){row.querySelector('[name^=sahm_]').value=String(base+(BigInt(i+1)<remainder?1n:0n));});update();});
+ update();
+})();
+</script>
+
+<script>
+(function(){
+ function normal(text){return text.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c));}).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));}).replace(/[٬,]/g,'').replace(/\s+/g,' ').trim();}
+ document.querySelectorAll('[data-record-list]').forEach(function(list){
+  const cards=Array.from(list.querySelectorAll('[data-record-state]'));
+  const tools=list.querySelector('[data-record-tools]'),search=tools.querySelector('input'),select=tools.querySelector('select'),reset=tools.querySelector('button');
+  const summary=list.querySelector('[data-record-summary]'),empty=list.querySelector('[data-record-empty]');
+  const key='planner-record-state:'+location.pathname+':'+list.id;
+  tools.hidden=false;
+  Array.from(select.options).forEach(function(option){const n=cards.filter(function(card){return option.value==='all'||card.dataset.recordState===option.value;}).length;option.textContent+=' ('+n.toLocaleString('fa-IR')+')';});
+  try{const saved=sessionStorage.getItem(key);if(Array.from(select.options).some(function(o){return o.value===saved;}))select.value=saved;}catch(e){}
+  if(list.dataset.showAll==='true')select.value='all';
+  const texts=new Map(cards.map(function(card){return [card,normal(card.dataset.recordSearch||card.textContent)];}));
+  function update(){
+   const words=normal(search.value).split(' ').filter(Boolean);let n=0;
+   cards.forEach(function(card){const match=(select.value==='all'||select.value===card.dataset.recordState)&&words.every(function(word){return texts.get(card).includes(word);});card.hidden=!match;if(match)n++;});
+   summary.textContent='نمایش '+n.toLocaleString('fa-IR')+' از '+cards.length.toLocaleString('fa-IR')+' مورد؛ این فیلتر فقط نمایش را تغییر می دهد، نه مبلغ ها یا گزارش ها را.';
+   empty.hidden=n!==0||cards.length===0;
+   try{sessionStorage.setItem(key,select.value);}catch(e){}
+  }
+  function revealHash(){
+   const id=location.hash.slice(1),target=document.getElementById(id);
+   const card=target&&target.closest('[data-record-state]');
+   if(card&&list.contains(card)){select.value='all';search.value='';update();card.scrollIntoView({block:'center'});}
+  }
+  search.addEventListener('input',update);select.addEventListener('change',update);
+  reset.addEventListener('click',function(){select.value='all';search.value='';update();search.focus();});
+  window.addEventListener('hashchange',revealHash);update();revealHash();
+ });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>تقسیم هزینه | پلنر</title><link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"><style>
+.debt-page { max-width:1100px; padding-block:28px; }
+.debt-head,.debt-row,.debt-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.debt-page h1 { font-size:20px; }.debt-page h2 { font-size:15px; margin:0; }.debt-page h3 { font-size:13px; margin:0; }
+.debt-page .jabe { padding:20px; margin-block:20px; }
+.debt-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-block:22px; }
+.debt-metric { padding:18px; border:1px solid rgba(157,139,205,.3); border-radius:14px; background:rgba(136,119,207,.08); font-size:12px; }
+.debt-metric b { display:block; margin-block-start:12px; font-size:20px; }
+.debt-help { font-size:12px; line-height:2; color:var(--matn-3); margin-block:14px; overflow-wrap:anywhere; }
+.debt-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-block-start:24px; }
+.debt-field { display:grid; gap:9px; font-size:12px; min-width:0; }
+.debt-field input,.debt-field select,.debt-field textarea { box-sizing:border-box; width:100%; font:inherit; color:var(--matn); background:var(--sath-2); border:1px solid rgba(157,139,205,.35); border-radius:10px; padding:11px 12px; line-height:1.9; min-width:0; }
+.debt-full { grid-column:1/-1; }
+.debt-dialog { position:fixed; inset:0; margin:auto; width:min(660px,calc(100vw - 32px)); max-height:85vh; box-sizing:border-box; overflow:auto; border-radius:18px; border:1px solid rgba(157,139,205,.5); padding:22px; color:var(--matn); background:var(--sath); }
+.debt-dialog::backdrop { background:rgba(4,7,15,.75); backdrop-filter:blur(4px); }
+.debt-error { border:1px solid #d17598; padding:14px; border-radius:10px; font-size:12px; line-height:2; }
+.debt-item { padding:18px; border:1px solid rgba(157,139,205,.28); border-radius:14px; margin-block:16px; }
+.debt-page summary { cursor:pointer; padding-block:10px; font-size:12px; line-height:1.9; }
+.debt-badge { display:inline-block; font-size:10px; padding:4px 8px; border-radius:6px; background:rgba(157,139,205,.12); }
+.debt-due { border-bottom:1px solid rgba(157,139,205,.2); padding-block:10px; font-size:12px; line-height:1.9; }
+.debt-overdue { color:#dc809b; }.debt-void { opacity:.65; }
+.debt-page [hidden] { display:none!important; }.debt-actions .btn:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:650px){.debt-metrics { grid-template-columns:1fr; }.debt-field { grid-column:1/-1; }.debt-page .jabe { padding:16px 12px; }.debt-dialog { padding:18px 14px; }}
+.split-picker { display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin-block:24px; }.split-picker label { flex:1 1 300px; }.split-part { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:14px; padding:16px; border:1px solid rgba(157,139,205,.25); border-radius:12px; margin-block:14px; }.split-part input[hidden] { display:none!important; }@media(max-width:650px){.split-part { grid-template-columns:1fr; }}</style></head><body><main class="safhe debt-page">
+<div class="debt-head"><h1>تقسیم هزینه بین دسته ها</h1><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}#money-history">بازگشت به تراکنش ها</a></div>
+{% if khata %}<p class="debt-error" role="alert">{{ khata }}؛ هیچ بخشی ناقص ذخیره نشده است.</p>{% endif %}
+<p class="debt-help">تقسیم، فقط دسته بندی یک هزینه واقعی را تغییر می دهد؛ مبلغ کامل فقط یک بار از حساب کم شده و تراکنش دیگری ساخته نمی شود.</p>
+{% if hazineha %}<form method="get" class="split-picker"><label class="debt-field">انتخاب هزینه واقعی<select name="sanad_id" required><option value="">انتخاب هزینه</option>{% for c in hazineha %}<option value="{{ c.id }}" {% if selected and selected.id==c.id %}selected{% endif %}>{{ fa(c.tarikh) }} · {{ pool(c.mablagh) }} تومان · {{ hesab_map[c.hesab_id] }} · {{ c.tozih[:65] if c.tozih else 'بدون توضیح' }}{{ ' · تقسیم شده' if c.sahm_ha else '' }}</option>{% endfor %}</select></label><button class="btn" type="submit">باز کردن هزینه</button></form>{% else %}<section class="jabe"><h2>هنوز هزینه واقعی ثبت نشده است</h2><p class="debt-help">بعد از ثبت هزینه واقعی، می توانی آن را اینجا بین چند دسته تقسیم کنی. هزینه برنامه ریزی شده در این بخش نیست؛ برای تست هم نیازی به ثبت ساختگی نیست.</p></section>{% endif %}
+{% macro part_row(i,p) %}<div class="split-part" data-index="{{ i }}"><label class="debt-field">دسته هزینه{% if dasteha %}<select name="daste_{{ i }}" data-cat required><option value="">انتخاب دسته</option>{% for c in dasteha %}<option value="{{ c.id }}" {% if p.get('daste_id')|string==c.id|string %}selected{% endif %}>{{ c.esm }}</option>{% endfor %}<option value="jadid" {% if p.get('daste_id')=='jadid' %}selected{% endif %}>دسته جدید...</option></select>{% endif %}<input name="nam_{{ i }}" maxlength="60" data-new placeholder="نام دسته جدید، مثلا خوراک" value="{{ p.get('daste_jadid','') }}" {% if dasteha and p.get('daste_id')!='jadid' %}hidden disabled{% else %}required{% endif %}></label><label class="debt-field">سهم به تومان<input name="mablagh_{{ i }}" data-amount inputmode="numeric" required value="{{ p.get('mablagh','') }}"></label><button class="btn" type="button" data-remove>برداشتن ردیف</button></div>{% endmacro %}
+{% if selected %}<section class="jabe"><div class="debt-row"><h2>سهم دسته ها</h2><b>{{ pool(selected.mablagh) }} تومان</b></div><p class="debt-help">{{ fa(selected.tarikh) }} · {{ hesab_map[selected.hesab_id] }} · {{ selected.tozih or 'بدون توضیح' }}</p>
+<form method="post" id="split-form" data-total="{{ selected.mablagh }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sanad_id" value="{{ selected.id }}"><input type="hidden" name="noskhe" value="{{ values.get('noskhe',selected.noskhe) }}"><input type="hidden" name="amal" value="sabt">
+<div id="split-rows">{% for p in parts %}{{ part_row(loop.index0,p) }}{% endfor %}</div>
+<div class="debt-actions"><button class="btn" type="button" id="split-add">افزودن سهم</button><p class="debt-help" id="split-sum" role="status" aria-live="polite">جمع سهم ها هنگام ثبت بررسی می شود.</p></div>
+<p class="debt-help">حداقل دو دسته متفاوت انتخاب کن؛ جمع سهم ها باید دقیقا برابر مبلغ هزینه باشد. دسته جدید را همین جا می سازی. اگر برای این هزینه پول برگشتی ثبت شده باشد، برگشت ها به ترتیب تاریخ بین سهم های باقی مانده پخش می شوند؛ گرد کردن فقط در حد تومان است. ویرایش تقسیم، دسته بندی برگشت های قبلی را هم دوباره محاسبه می کند، نه مبلغ یا تاریخ دریافت آنها را.</p><button class="btn btn--asli" type="submit">ذخیره تقسیم، بدون برداشت دوباره</button></form>
+{% if selected.sahm_ha %}<details><summary>برداشتن تقسیم</summary><p class="debt-help">همه مبلغ دوباره زیر دسته اصلی هزینه قرار می گیرد؛ موجودی حساب تغییر نمی کند. سابقه تغییر در برنامه حفظ می شود.</p><form method="post" onsubmit="return confirm('تقسیم برداشته شود و دسته اصلی هزینه برگردد؟')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sanad_id" value="{{ selected.id }}"><input type="hidden" name="noskhe" value="{{ selected.noskhe }}"><input type="hidden" name="amal" value="pak"><button class="btn" type="submit">برگشت به دسته اصلی</button></form></details>{% endif %}
+</section><template id="split-template">{{ part_row('__i__',{}) }}</template>{% endif %}
+</main>
+<script>
+(()=>{
+ const form=document.getElementById('split-form');if(!form)return;
+ const rows=document.getElementById('split-rows'),add=document.getElementById('split-add');
+ const total=BigInt(form.dataset.total),summary=document.getElementById('split-sum');
+ function number(value){const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';const text=value.trim().replace(/[۰-۹]/g,c=>String(fa.indexOf(c))).replace(/[٠-٩]/g,c=>String(ar.indexOf(c)));if(!text)return 0n;if(!/^(?:[0-9]+|[0-9]{1,3}(?:[,٬][0-9]{3})+)$/.test(text))return null;return BigInt(text.replace(/[,٬]/g,''));}
+ function update(){let sum=0n,valid=true;rows.querySelectorAll('[data-amount]').forEach(input=>{const n=number(input.value);if(n===null)valid=false;else sum+=n;});const count=rows.children.length;add.disabled=count>=12;rows.querySelectorAll('[data-remove]').forEach(b=>b.disabled=count<=2);summary.textContent=valid?'جمع سهم ها: '+sum.toLocaleString('fa-IR')+' تومان · '+(sum===total?'برابر مبلغ هزینه':(sum<total?'مانده: '+(total-sum).toLocaleString('fa-IR'):'بیشتر از مبلغ: '+(sum-total).toLocaleString('fa-IR'))):'مبلغ ها را با عدد صحیح تومان وارد کن';}
+ function bind(row){const select=row.querySelector('[data-cat]'),input=row.querySelector('[data-new]');if(select){const toggle=()=>{const fresh=select.value==='jadid';input.hidden=!fresh;input.disabled=!fresh;input.required=fresh;};select.addEventListener('change',toggle);toggle();}row.querySelector('[data-remove]').addEventListener('click',()=>{row.remove();update();});}
+ rows.querySelectorAll('[data-index]').forEach(bind);rows.addEventListener('input',update);
+ add.addEventListener('click',()=>{if(rows.children.length>=12)return;const used=new Set(Array.from(rows.children,r=>Number(r.dataset.index)));let i=0;while(used.has(i))i++;const fragment=document.createElement('template');fragment.innerHTML=document.getElementById('split-template').innerHTML.replaceAll('__i__',String(i));const row=fragment.content.firstElementChild;rows.appendChild(row);bind(row);update();});
+ update();
+})();
+</script></body></html>

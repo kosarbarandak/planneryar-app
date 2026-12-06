@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ورود | پلنر</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="safhe-vorood">
+
+  <main class="vorood-box">
+
+    <div class="vorood-logo">◈</div>
+    <h1 class="vorood-title">پلنر</h1>
+    <p class="vorood-desc">{{ salam }} — وارد شو</p>
+
+    {% if khata %}
+      <div class="payam payam--khata">{{ khata }}</div>
+    {% endif %}
+
+    <form method="post" class="vorood-form">
+
+      <div class="field">
+        <label for="nam_karbari">نام کاربری</label>
+        <input type="text" id="nam_karbari" name="nam_karbari"
+               autocomplete="username" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="ramz">رمز عبور</label>
+        <input type="password" id="ramz" name="ramz"
+               autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn btn--asli btn--tamam-arz">ورود</button>
+
+    </form>
+
+    <p class="vorood-foot">{{ tarikh_kamel }}</p>
+
+  </main>
+
+</body>
+</html>

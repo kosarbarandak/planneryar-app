@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مدیریت کاربران | پلنر</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .admin-safhe{max-width:900px;margin:0 auto;padding:22px 18px 70px}
+    .admin-sar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .admin-onvan{font-size:17px;font-weight:bold}
+    .admin-zir{font-size:12px;color:var(--matn-2)}
+    .admin-jadval{width:100%;border-collapse:collapse;font-size:13px}
+    .admin-jadval th,.admin-jadval td{padding:9px 8px;border-bottom:1px solid var(--khat);text-align:right;vertical-align:middle}
+    .admin-jadval th{font-size:12px;color:var(--matn-2);font-weight:normal}
+    .admin-jadval tr:last-child td{border-bottom:0}
+    .admin-tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px}
+    .admin-tag--on{background:var(--sabz-kam);color:var(--sabz)}
+    .admin-tag--off{background:rgba(248,113,113,.12);color:var(--ghermez)}
+    .admin-tag--modir{background:var(--asli-kam);color:var(--asli-2)}
+    .admin-amal{display:flex;gap:6px;flex-wrap:wrap}
+    .admin-kuchak{padding:5px 11px;font-size:12px;border-radius:9px;border:1px solid var(--khat-2);background:var(--sath-2);color:var(--matn);cursor:pointer}
+    .admin-kuchak:hover{border-color:var(--asli);color:var(--asli-2)}
+    .admin-kuchak--khatar:hover{border-color:var(--ghermez);color:var(--ghermez)}
+    .admin-bakhsh{border:1px solid var(--khat);border-radius:14px;background:var(--sath);padding:16px;margin-bottom:16px}
+    .admin-bakhsh h2{font-size:14px;margin:0 0 12px}
+    .admin-neshane{font-size:12px;color:var(--matn-2);line-height:2}
+    .admin-paeen{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+
+<main class="admin-safhe">
+
+  <div class="admin-sar">
+    <div>
+      <div class="admin-onvan">
+        {% if mode == 'list' %}مدیریت کاربران{% elif mode == 'new' %}کاربر جدید{% else %}ویرایش کاربر{% endif %}
+      </div>
+      <div class="admin-zir">این بخش فقط برای حساب مدیر فعال است.</div>
+    </div>
+    <div class="admin-amal">
+      {% if mode != 'list' %}
+        <a class="btn admin-kuchak" href="{{ url_for('admin_karbaran.index') }}">فهرست کاربران</a>
+      {% else %}
+        <a class="btn admin-kuchak" href="{{ url_for('admin_karbaran.new_account') }}">کاربر جدید</a>
+        <a class="btn admin-kuchak" href="{{ url_for('emrooz') }}">بازگشت به پلنر</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% set payamha = {
+    'created': 'کاربر ساخته شد.',
+    'saved': 'تغییرات ذخیره شد.',
+    'password': 'رمز جدید تعیین شد.',
+    'active': 'حساب فعال شد.',
+    'inactive': 'حساب غیرفعال شد.'
+  } %}
+  {% if notice and notice in payamha %}
+    <div class="payam payam--khoob">{{ payamha[notice] }}</div>
+  {% endif %}
+
+  {% if error %}
+    <div class="payam payam--khata">{{ error }}</div>
+  {% endif %}
+
+  {% if mode == 'list' %}
+
+    <div class="admin-bakhsh">
+      {% if rows %}
+        <table class="admin-jadval">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>نام نمایشی</th>
+              <th>نام کاربری</th>
+              <th>تولد</th>
+              <th>نقش</th>
+              <th>وضعیت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="adad">{{ r["id"] }}</td>
+              <td>{{ r["esm"] }}</td>
+              <td class="adad" dir="ltr">{{ r["nam_karbari"] }}</td>
+              <td class="adad">{{ r["tavallod"] or "—" }}</td>
+              <td>
+                {% if r["modir"] == 1 %}
+                  <span class="admin-tag admin-tag--modir">مدیر</span>
+                {% else %}
+                  <span class="admin-zir">کاربر</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if r["faal"] == 1 %}
+                  <span class="admin-tag admin-tag--on">فعال</span>
+                {% else %}
+                  <span class="admin-tag admin-tag--off">غیرفعال</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="admin-amal">
+                  <a class="admin-kuchak" href="{{ url_for('admin_karbaran.edit_account', karbar_id=r['id']) }}">ویرایش</a>
+                  <form method="post" action="{{ url_for('admin_karbaran.edit_account', karbar_id=r['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="toggle">
+                    {% if r["faal"] == 1 %}
+                      <input type="hidden" name="active" value="0">
+                      <button type="submit" class="admin-kuchak admin-kuchak--khatar">غیرفعال کن</button>
+                    {% else %}
+                      <input type="hidden" name="active" value="1">
+                      <button type="submit" class="admin-kuchak">فعال کن</button>
+                    {% endif %}
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="jadval-khali">کاربری ثبت نشده است.</p>
+      {% endif %}
+    </div>
+
+  {% elif mode == 'new' %}
+
+    <div class="admin-bakhsh">
+      <h2>ساخت حساب</h2>
+      <form method="post" action="{{ url_for('admin_karbaran.new_account') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="field">
+          <label for="esm">نام نمایشی</label>
+          <input type="text" id="esm" name="esm" value="{{ values.esm }}" maxlength="80" required>
+        </div>
+
+        <div class="field">
+          <label for="nam_karbari">نام کاربری (انگلیسی)</label>
+          <input type="text" id="nam_karbari" name="nam_karbari" value="{{ values.nam_karbari }}"
+                 dir="ltr" maxlength="160" autocomplete="off" required>
+        </div>
+
+        <div class="field">
+          <label for="tavallod">تولد (ماه-روز، اختیاری)</label>
+          <input type="text" id="tavallod" name="tavallod" value="{{ values.tavallod }}"
+                 placeholder="03-21" dir="ltr" maxlength="5">
+        </div>
+
+        <div class="field">
+          <label for="ramz">رمز اولیه</label>
+          <input type="password" id="ramz" name="ramz" minlength="8" maxlength="200"
+                 autocomplete="new-password" required>
+        </div>
+
+        <div class="field">
+          <label for="ramz_tekrar">تکرار رمز</label>
+          <input type="password" id="ramz_tekrar" name="ramz_tekrar" minlength="8" maxlength="200"
+                 autocomplete="new-password" required>
+        </div>
+
+        <button type="submit" class="btn btn--asli">ساخت کاربر</button>
+      </form>
+    </div>
+
+    <p class="admin-neshane">
+      نام کاربری با قواعد ورود اپ بررسی می‌شود: حروف کوچک انگلیسی، رقم و نویسه‌های <span dir="ltr">. _ @ -</span>،
+      شروع با حرف یا رقم. رمز به‌صورت هش ذخیره می‌شود و بعداً قابل نمایش نیست.
+    </p>
+
+  {% else %}
+
+    <div class="admin-bakhsh">
+      <h2>مشخصات حساب</h2>
+      <p class="admin-neshane">
+        شناسه: <span class="adad">{{ row["id"] }}</span>
+        — نقش:
+        {% if row["modir"] == 1 %}مدیر{% else %}کاربر{% endif %}
+        — وضعیت:
+        {% if row["faal"] == 1 %}فعال{% else %}غیرفعال{% endif %}
+        {% if is_self %}<br>این حساب همان حساب شماست.{% endif %}
+      </p>
+
+      <form method="post" action="{{ url_for('admin_karbaran.edit_account', karbar_id=row['id']) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="profile">
+
+        <div class="field">
+          <label for="esm">نام نمایشی</label>
+          <input type="text" id="esm" name="esm" value="{{ row['esm'] }}" maxlength="80" required>
+        </div>
+
+        <div class="field">
+          <label for="nam_karbari">نام کاربری</label>
+          <input type="text" id="nam_karbari" name="nam_karbari" value="{{ row['nam_karbari'] }}"
+                 dir="ltr" maxlength="160" required>
+        </div>
+
+        <div class="field">
+          <label for="tavallod">تولد (ماه-روز)</label>
+          <input type="text" id="tavallod" name="tavallod" value="{{ row['tavallod'] or '' }}"
+                 placeholder="03-21" dir="ltr" maxlength="5">
+        </div>
+
+        <button type="submit" class="btn btn--asli">ذخیره مشخصات</button>
+      </form>
+    </div>
+
+    <div class="admin-bakhsh">
+      <h2>تعیین رمز جدید</h2>
+      <p class="admin-neshane">رمز فعلی قابل نمایش نیست؛ فقط می‌توانی رمز تازه بگذاری.</p>
+      <form method="post" action="{{ url_for('admin_karbaran.edit_account', karbar_id=row['id']) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="password">
+
+        <div class="field">
+          <label for="ramz">رمز جدید</label>
+          <input type="password" id="ramz" name="ramz" minlength="8" maxlength="200"
+                 autocomplete="new-password" required>
+        </div>
+
+        <div class="field">
+          <label for="ramz_tekrar">تکرار رمز جدید</label>
+          <input type="password" id="ramz_tekrar" name="ramz_tekrar" minlength="8" maxlength="200"
+                 autocomplete="new-password" required>
+        </div>
+
+        <button type="submit" class="btn btn--asli">تعیین رمز</button>
+      </form>
+    </div>
+
+    <div class="admin-bakhsh">
+      <h2>فعال یا غیرفعال</h2>
+      <p class="admin-neshane">
+        غیرفعال کردن، ورود این حساب را می‌بندد؛ داده‌هایش پاک نمی‌شود.
+        آخرین مدیر فعال را نمی‌شود غیرفعال کرد.
+      </p>
+      <form method="post" action="{{ url_for('admin_karbaran.edit_account', karbar_id=row['id']) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="toggle">
+        {% if row["faal"] == 1 %}
+          <input type="hidden" name="active" value="0">
+          <button type="submit" class="btn admin-kuchak--khatar">غیرفعال کن</button>
+        {% else %}
+          <input type="hidden" name="active" value="1">
+          <button type="submit" class="btn btn--asli">فعال کن</button>
+        {% endif %}
+      </form>
+    </div>
+
+  {% endif %}
+
+  <div class="admin-paeen">
+    <a class="admin-zir" href="{{ url_for('khorooj') }}">خروج از حساب</a>
+  </div>
+
+</main>
+
+</body>
+</html>
