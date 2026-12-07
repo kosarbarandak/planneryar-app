@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+{% set safhe_faal = "moroor" %}
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مرور هفته | پلنر</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=chalesh-circle">
+</head>
+<body>
+
+<header class="sar">
+
+  <div class="sar-salam">
+    <span class="sar-salam-matn">{{ salam }}</span>
+    <strong class="sar-esm">{{ karbar["esm"] }}</strong>
+    <span class="neshan">{{ bazeh_matn }}</span>
+    {% if tavallod %}
+      <span class="sar-tavallod">تولدت مبارک</span>
+    {% endif %}
+  </div>
+
+  <div class="sar-naghsh naghsh--{{ bakhsh }}">
+
+    {% if bakhsh == "shab" %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <circle class="setare s1" cx="22" cy="16" r="1.6"/>
+        <circle class="setare s2" cx="42" cy="9"  r="1.1"/>
+        <circle class="setare s3" cx="88" cy="14" r="1.5"/>
+        <circle class="setare s4" cx="101" cy="26" r="1"/>
+        <circle class="setare s5" cx="33" cy="30" r="1"/>
+        <path class="mah" d="M69 12a17 17 0 1 0 15 25 20 20 0 0 1-15-25z"/>
+      </svg>
+
+    {% elif bakhsh == "ghoroob" %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <line class="ofogh" x1="16" y1="42" x2="104" y2="42"/>
+        <circle class="khorshid ghoroobi" cx="60" cy="38" r="12"/>
+        <path class="abr abr-1" d="M24 30h16a7 7 0 0 0 0-13 10 10 0 0 0-18 4 5 5 0 0 0 2 9z"/>
+      </svg>
+
+    {% else %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <g class="partoha">
+          <line x1="60" y1="6"  x2="60" y2="13"/>
+          <line x1="60" y1="43" x2="60" y2="50"/>
+          <line x1="38" y1="28" x2="45" y2="28"/>
+          <line x1="75" y1="28" x2="82" y2="28"/>
+          <line x1="44" y1="12" x2="49" y2="17"/>
+          <line x1="71" y1="39" x2="76" y2="44"/>
+          <line x1="44" y1="44" x2="49" y2="39"/>
+          <line x1="71" y1="17" x2="76" y2="12"/>
+        </g>
+        <circle class="khorshid" cx="60" cy="28" r="11"/>
+        <path class="abr abr-2" d="M86 36h14a6 6 0 0 0 0-11 9 9 0 0 0-16 3 4 4 0 0 0 2 8z"/>
+      </svg>
+    {% endif %}
+
+  </div>
+
+  <div class="sar-rast">
+    <span class="sar-tarikh-rooz">{{ tarikh_kamel }}</span>
+    <button class="gerd" id="dokme-tam" title="تغییر تم">
+      <svg viewBox="0 0 24 24" class="ikon"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+    <a class="gerd" href="{{ url_for('tanzimat_safhe') }}" title="تنظیمات">
+      <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>
+      </svg>
+    </a>
+
+    <a class="gerd" href="{{ url_for('khorooj') }}" title="خروج">
+      <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>
+        <path d="M10 8 6 12l4 4"/><path d="M6 12h10"/>
+      </svg>
+    </a>
+  </div>
+
+</header>
+
+
+<main class="safhe">
+
+<nav class="rahbari">
+  <a class="rahbari-link {% if safhe_faal == 'emrooz' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('emrooz') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="5" width="18" height="16" rx="3"/>
+      <path d="M3 10h18M8 3v4M16 3v4"/>
+    </svg>
+    <span>امروز</span>
+  </a>
+
+  <a class="rahbari-link {% if safhe_faal == 'mah' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('mah_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="4" width="18" height="17" rx="3"/>
+      <path d="M3 9h18"/>
+      <path d="M8 13h2M14 13h2M8 17h2M14 17h2"/>
+    </svg>
+    <span>ماه</span>
+  </a>
+
+  {% if vizhegi["hadaf"] %}
+
+  <a class="rahbari-link {% if safhe_faal == 'hadaf' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('hadaf_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <circle cx="12" cy="12" r="8"/>
+      <circle cx="12" cy="12" r="3.5"/>
+    </svg>
+    <span>اهداف</span>
+  </a>
+
+  {% endif %}
+
+  <a class="rahbari-link {% if safhe_faal == 'pishraft' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('pishraft') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M4 19h16"/>
+      <path d="M7 19v-6M12 19V6M17 19v-9"/>
+    </svg>
+    <span>پیشرفت</span>
+  </a>
+
+  {% if vizhegi["period"] %}
+  <a class="rahbari-link {% if safhe_faal == 'period' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('period_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M12 21s-7-4.6-7-10a4.4 4.4 0 0 1 7-3.5A4.4 4.4 0 0 1 19 11c0 5.4-7 10-7 10z"/>
+    </svg>
+    <span>پریود</span>
+  </a>
+  {% endif %}
+
+  {% if vizhegi["mali"] %}
+  <a class="rahbari-link {% if safhe_faal == 'mali' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('mali_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="7" width="18" height="13" rx="2"/>
+      <path d="M16 11a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+      <path d="M3 11h14"/>
+    </svg>
+    <span>مالی</span>
+  </a>
+  {% endif %}
+
+  {% if vizhegi["chalesh"] %}
+  <a class="rahbari-link {% if safhe_faal == 'chalesh' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('chalesh_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M6 5h12v4a6 6 0 0 1-12 0V5z"/>
+      <path d="M6 7H4a3 3 0 0 0 3 3"/>
+      <path d="M18 7h2a3 3 0 0 1-3 3"/>
+      <path d="M12 15v4"/>
+      <path d="M8 19h8"/>
+    </svg>
+    <span>چالش</span>
+  </a>
+  {% endif %}
+
+  <a class="rahbari-link {% if safhe_faal == 'moroor' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('moroor_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M5 4h11l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
+      <path d="M8 13l2.5 2.5L16 10"/>
+    </svg>
+    <span>مرور هفته</span>
+  </a>
+</nav>
+
+
+  {% if zakhire %}
+    <div class="payam payam--khoob">مرور این هفته ذخیره شد</div>
+  {% endif %}
+
+
+  <section class="jabe jabe--kholase">
+
+    <img class="kholase-estiker" alt=""
+         src="{{ url_for('static', filename='img/' + halat['tasvir']) }}">
+
+    <div class="kholase-matn">
+      <strong class="kholase-adad adad">{{ fa(miangin) }}٪</strong>
+      <span class="kholase-zir">میانگین کارهای این هفته — {{ halat["matn"] }}</span>
+    </div>
+
+    <div class="kholase-riz">
+      <span class="neshan neshan--sabz">حال <b class="adad">{{ fa(miangin_hal["hal"]) }}</b></span>
+      <span class="neshan">خواب <b class="adad">{{ fa(miangin_hal["khab"]) }}</b></span>
+      <span class="neshan neshan--atash">
+        <img class="neshan-ikon" alt="" src="{{ url_for('static', filename='img/estiker/atash.png') }}">
+        زنجیره <b class="adad">{{ fa(behtarin_streak) }}</b>
+      </span>
+    </div>
+
+  </section>
+
+
+  {% if vizhegi["gharardad"] %}
+  <section class="jabe gharardad-jabe">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">قرارداد با خودم</h2>
+      <span class="binesh-neshan">قول این هفته</span>
+    </div>
+
+    {% if gharardad_alan %}
+      <p class="gharardad-moroor-matn">🤝 قولت این بود: <b>«{{ gharardad_alan["matn"] }}»</b></p>
+      <p class="gharardad-porsesh">چقدر پایش ماندی؟ صادقانه بگو — اینجا کسی سرزنش نمی‌کند.</p>
+
+      <div class="gharardad-dokmeha">
+        <button type="button" class="btn gharardad-natije {% if gharardad_alan["natije"] == "kamel" %}gharardad-natije--kamel{% endif %}" data-natije="kamel">کامل پایش ماندم</button>
+        <button type="button" class="btn gharardad-natije {% if gharardad_alan["natije"] == "nesbi" %}gharardad-natije--nesbi{% endif %}" data-natije="nesbi">تا حدی</button>
+        <button type="button" class="btn gharardad-natije {% if gharardad_alan["natije"] == "nashod" %}gharardad-natije--nashod{% endif %}" data-natije="nashod">این هفته نشد</button>
+      </div>
+
+      {% if gharardad_alan["natije"] == "kamel" %}
+        <p class="gharardad-delgarmi">به قول خودت وفا کردی. این همان اعتماد به نفسی است که هیچ‌کس نمی‌تواند بدهد — خودت ساختی.</p>
+      {% elif gharardad_alan["natije"] == "nesbi" %}
+        <p class="gharardad-delgarmi">تا حدی هم یعنی جلو رفتی. هفته بعد همین قول را کمی کوچک‌تر بردار تا کامل شود.</p>
+      {% elif gharardad_alan["natije"] == "nashod" %}
+        <p class="gharardad-delgarmi">نشد که نشد. قدمِ کوچکِ برداشته از قولِ بزرگِ مانده بهتر است — قول بعدی را کوچک‌تر انتخاب کن.</p>
+      {% endif %}
+    {% else %}
+      <p class="jadval-khali">این هفته قولی ثبت نکردی. اول هفته از تب «امروز» یک قول یک‌جمله‌ای به خودت بده.</p>
+    {% endif %}
+
+  </section>
+  {% endif %}
+
+
+  <section class="jabe">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">روز به روز</h2>
+    </div>
+
+    <div class="roozha">
+      {% for r in gozaresh %}
+        <div class="rooz-kart">
+          <span class="rooz-nam">{{ r["barchasb"] }}</span>
+
+          <div class="rooz-navar">
+            <div class="rooz-por" data-darsad="{{ r['darsad'] }}"></div>
+          </div>
+
+          <span class="rooz-darsad adad">{{ fa(r["darsad"]) }}٪</span>
+
+          <span class="rooz-hal">
+            {% if r["hal"] %}
+              <img alt="" src="{{ url_for('static', filename='img/estiker/h' ~ r['hal'] ~ '.png') }}">
+            {% else %}<i class="rooz-nabood">—</i>{% endif %}
+          </span>
+
+          <span class="rooz-khab adad">
+            {% if r["khab"] %}{{ fa(r["khab"]) }}س{% else %}<i class="rooz-nabood">—</i>{% endif %}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+
+  </section>
+
+
+  <form method="post" class="jabe">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">سه سؤال هفته</h2>
+      <button type="submit" class="btn btn--asli">ذخیره</button>
+    </div>
+
+    <div class="field">
+      <label for="khoob-bood">چی خوب پیش رفت؟</label>
+      <textarea id="khoob-bood" name="khoob_bood" class="matn-koochak" rows="3"
+                maxlength="500" placeholder="یک چیز که این هفته از خودت راضی بودی...">{{ m["khoob_bood"] if m else "" }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="bad-bood">چی بد پیش رفت؟</label>
+      <textarea id="bad-bood" name="bad_bood" class="matn-koochak" rows="3"
+                maxlength="500" placeholder="بدون سرزنش خودت، فقط بنویس...">{{ m["bad_bood"] if m else "" }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="taghir-badi">هفته بعد چه چیزی را عوض می‌کنم؟</label>
+      <textarea id="taghir-badi" name="taghir_badi" class="matn-koochak" rows="3"
+                maxlength="500" placeholder="فقط یک تغییر کوچک و شدنی...">{{ m["taghir_badi"] if m else "" }}</textarea>
+    </div>
+
+  </form>
+
+
+  {% if tarikhche|length > 1 %}
+  <section class="jabe">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">هفته‌های گذشته</h2>
+    </div>
+
+    <div class="tarikhche">
+      {% for t in tarikhche %}
+        <div class="tarikhche-satr">
+          <span class="tarikhche-tarikh">{{ fa(t["shanbe"]) }}</span>
+          <div class="tarikhche-navar">
+            <div class="tarikhche-por" data-darsad="{{ t['nomre'] }}"></div>
+          </div>
+          <span class="tarikhche-adad adad">{{ fa(t["nomre"]) }}٪</span>
+        </div>
+      {% endfor %}
+    </div>
+
+  </section>
+  {% endif %}
+
+</main>
+
+
+<footer class="paeen">
+  <span class="paeen-jomle">{{ jomle_rooz }}</span>
+</footer>
+
+<script src="{{ url_for('static', filename='js/moroor.js') }}"></script>
+
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6594518cdd1ca26',t:'MTc5NjUzODkxOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6594518cdd1ca26',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

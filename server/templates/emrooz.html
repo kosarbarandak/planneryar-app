@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+{% set safhe_faal = "emrooz" %}
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>امروز | پلنر</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.timer-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-block:18px; }
+.timer-fields label { display:grid; gap:8px; font-size:12px; min-width:0; }
+.timer-fields select,.timer-fields input { box-sizing:border-box; width:100%; min-width:0; border:1px solid rgba(157,139,205,.35); border-radius:9px; padding:10px 12px; background:var(--sath-2); color:var(--matn); font:inherit; line-height:1.9; }
+.timer-buttons,.timer-presets { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:10px; margin-block:14px; }
+.timer-help { font-size:11px; color:var(--matn-3); line-height:2; margin-block:12px; }
+#timer-panel [hidden] { display:none!important; }#timer-panel button:disabled { opacity:.45; cursor:not-allowed; }
+#tamarkoz-faz { line-height:2; min-height:28px; overflow-wrap:anywhere; }
+@media(max-width:550px){.timer-fields { grid-template-columns:1fr; }}
+</style>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/timer_appearance.css') }}">
+
+<style>
+/* استیکر — هم‌اندازه بقیه gerd ها، ایموجی به جای عکس */
+.agent-sticker{
+  width:34px !important; height:34px !important; border-radius:11px !important;
+  background:linear-gradient(135deg,#8b7bff 0%,#6ec1ff 100%) !important;
+  border:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:0 2px 10px rgba(124,92,255,.20) !important;
+  transition:transform .16s ease, box-shadow .16s ease !important;
+  font-size:18px !important;
+}
+.agent-sticker:hover{ transform:translateY(-1px) scale(1.03) !important; box-shadow:0 4px 14px rgba(124,92,255,.30) !important; }
+.agent-sticker:active{ transform:scale(.96) !important; }
+[data-tam="light"] .agent-sticker, [data-tam="dark"] .agent-sticker{
+  background:linear-gradient(135deg,#8b7bff 0%,#6ec1ff 100%) !important;
+  border:1px solid rgba(255,255,255,.9) !important;
+}
+.agent-modal{ position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px; }
+.agent-modal[hidden]{ display:none !important; }
+.agent-modal-backdrop{ position:absolute; inset:0; background:rgba(15,10,40,.52); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); }
+.agent-modal-box{ position:relative; width:min(640px, 96vw); max-height:88vh; overflow:auto; border-radius:18px; background:var(--sath,#fff); border:1px solid var(--khat,#e5e7eb); box-shadow:0 18px 50px rgba(0,0,0,.32), 0 6px 16px rgba(0,0,0,.14); }
+.agent-modal-head{ position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--sath,#fff); border-bottom:1px solid var(--khat,#e5e7eb); border-radius:18px 18px 0 0; z-index:1; }
+.agent-modal-close{ background:var(--sath-2); border:1px solid var(--khat); border-radius:999px; width:32px; height:32px; display:grid; place-items:center; cursor:pointer; color:var(--matn) !important; font-weight:800 !important; font-size:14px !important; line-height:1; }
+[data-tam="light"] .agent-modal-close{ background:#ffffff !important; color:#0f172a !important; border-color:#c4b5fd !important; box-shadow:0 2px 8px rgba(0,0,0,.08) !important; }
+[data-tam="dark"] .agent-modal-close{ background:#1e2538 !important; color:#f1f5f9 !important; border-color:#475569 !important; }
+/* متن داخل مودال: پررنگ و خوانا */
+.agent-modal-box .tanzim-tozih{ font-weight:600 !important; line-height:2 !important; font-size:11.5px !important; }
+.agent-modal-box h3, .agent-modal-box h4{ font-weight:800 !important; }
+[data-tam="light"] .agent-modal-box .tanzim-tozih,
+[data-tam="light"] #agent-cards .tanzim-tozih,
+[data-tam="light"] .agent-chat .tanzim-tozih,
+[data-tam="light"] #agent-tarikhche .tanzim-tozih{ color:#1e293b !important; }
+[data-tam="light"] .agent-modal-box,
+[data-tam="light"] .agent-modal-box #agent-cards p,
+[data-tam="light"] .agent-modal-head b{ color:#0f172a !important; }
+[data-tam="light"] .agent-modal-box h3, [data-tam="light"] .agent-modal-box h4{ color:#0f172a !important; }
+[data-tam="dark"] .agent-modal-box .tanzim-tozih,
+[data-tam="dark"] #agent-cards .tanzim-tozih,
+[data-tam="dark"] .agent-chat .tanzim-tozih,
+[data-tam="dark"] #agent-tarikhche .tanzim-tozih{ color:#e2e8f0 !important; }
+[data-tam="dark"] .agent-modal-box,
+[data-tam="dark"] .agent-modal-box p,
+[data-tam="dark"] .agent-modal-head b{ color:#f1f5f9 !important; }
+[data-tam="dark"] .agent-modal-box h3, [data-tam="dark"] .agent-modal-box h4{ color:#f8fafc !important; }
+/* دکمه ارسال — همیشه بنفش پررنگ دیده شود (تصویر1) */
+#agent-chat-send{ background:#7c5cff !important; color:#fff !important; border:0 !important; font-weight:700 !important; box-shadow:0 2px 10px rgba(124,92,255,.35) !important; }
+[data-tam="light"] #agent-chat-send{ background:#7c5cff !important; color:#fff !important; }
+[data-tam="dark"] #agent-chat-send{ background:#8b7bff !important; color:#fff !important; }
+/* دکمه‌های داخل مودال — آبی کمرنگ + متن تیره (تصویر2) */
+[data-tam="light"] #agent-refresh, [data-tam="light"] #agent-tarikhche-toggle{ background:#eef2ff !important; color:#1e293b !important; border:1px solid #c4b5fd !important; font-weight:600 !important; }
+[data-tam="light"] #agent-hazf-hame{ background:#fef2f2 !important; color:#991b1b !important; border:1px solid #fecaca !important; font-weight:600 !important; }
+[data-tam="dark"] #agent-refresh, [data-tam="dark"] #agent-tarikhche-toggle{ background:#1e2538 !important; color:#e2e8f0 !important; border:1px solid #475569 !important; }
+[data-tam="dark"] #agent-hazf-hame{ background:rgba(239,68,68,.15) !important; color:#fecaca !important; border:1px solid rgba(239,68,68,.35) !important; }
+/* اینپوت چت */
+[data-tam="light"] #agent-chat-input{ background:#ffffff !important; color:#0f172a !important; border-color:#c4b5fd !important; }
+[data-tam="dark"] #agent-chat-input{ background:#1e2538 !important; color:#f1f5f9 !important; border-color:#334155 !important; }
+[data-tam="dark"] #agent-chat-input::placeholder{ color:#94a3b8 !important; }
+[data-tam="light"] #agent-chat-input::placeholder{ color:#64748b !important; }
+</style>
+
+</head>
+<body data-rooz-emrooz="{{ rooz_emrooz }}"
+      class="{% if hal_emrooz['tamam_shode'] %}rooz--ghofl{% endif %}">
+
+<header class="sar">
+
+  <div class="sar-salam">
+    <span class="sar-salam-matn">{{ salam }}</span>
+    <strong class="sar-esm">{{ karbar["esm"] }}</strong>
+    {% if tavallod %}
+      <span class="sar-tavallod">تولدت مبارک</span>
+    {% endif %}
+  </div>
+
+  <div class="sar-naghsh naghsh--{{ bakhsh }}">
+
+    {% if bakhsh == "shab" %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <circle class="setare s1" cx="22" cy="16" r="1.6"/>
+        <circle class="setare s2" cx="42" cy="9"  r="1.1"/>
+        <circle class="setare s3" cx="88" cy="14" r="1.5"/>
+        <circle class="setare s4" cx="101" cy="26" r="1"/>
+        <circle class="setare s5" cx="33" cy="30" r="1"/>
+        <path class="mah" d="M69 12a17 17 0 1 0 15 25 20 20 0 0 1-15-25z"/>
+      </svg>
+
+    {% elif bakhsh == "ghoroob" %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <line class="ofogh" x1="16" y1="42" x2="104" y2="42"/>
+        <circle class="khorshid ghoroobi" cx="60" cy="38" r="12"/>
+        <path class="abr abr-1" d="M24 30h16a7 7 0 0 0 0-13 10 10 0 0 0-18 4 5 5 0 0 0 2 9z"/>
+      </svg>
+
+    {% else %}
+      <svg viewBox="0 0 120 56" class="naghsh-svg">
+        <g class="partoha">
+          <line x1="60" y1="6"  x2="60" y2="13"/>
+          <line x1="60" y1="43" x2="60" y2="50"/>
+          <line x1="38" y1="28" x2="45" y2="28"/>
+          <line x1="75" y1="28" x2="82" y2="28"/>
+          <line x1="44" y1="12" x2="49" y2="17"/>
+          <line x1="71" y1="39" x2="76" y2="44"/>
+          <line x1="44" y1="44" x2="49" y2="39"/>
+          <line x1="71" y1="17" x2="76" y2="12"/>
+        </g>
+        <circle class="khorshid" cx="60" cy="28" r="11"/>
+        <path class="abr abr-2" d="M86 36h14a6 6 0 0 0 0-11 9 9 0 0 0-16 3 4 4 0 0 0 2 8z"/>
+      </svg>
+    {% endif %}
+
+  </div>
+
+  <div class="sar-rast">
+
+    <div class="sar-tarikh">
+      <span class="sar-tarikh-rooz">{{ tarikh_kamel }}</span>
+    </div>
+
+    <button class="gerd" id="dokme-tam" title="تغییر تم">
+      <svg viewBox="0 0 24 24" class="ikon"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+
+    {% if vizhegi["barname"] %}
+    <a class="gerd" href="{{ url_for('barname_safhe') }}" title="برنامه هفتگی و یادآوری ها">
+      <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+        <rect x="3" y="4" width="18" height="17" rx="3"/>
+        <path d="M3 9h18M8 3v3M16 3v3"/>
+        <path d="M7 13h4M7 17h7"/>
+      </svg>
+    </a>
+    {% endif %}
+
+    <a class="gerd" href="{{ url_for('tanzimat_safhe') }}" title="تنظیمات">
+      <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>
+      </svg>
+    </a>
+
+    <button class="gerd agent-sticker" id="agent-sticker" title="همراه هوشمند" aria-label="همراه هوشمند" style="width:34px !important;height:34px !important;border-radius:11px !important;display:grid !important;place-items:center !important;padding:0 !important;font-size:18px !important;background:linear-gradient(135deg,#8b7bff 0%,#6ec1ff 100%) !important;border:1px solid rgba(255,255,255,.9) !important;box-shadow:0 2px 10px rgba(124,92,255,.20) !important;transform:translateZ(0);">
+      <span style="font-size:18px;line-height:1;display:block;">🤖</span>
+    </button>
+
+    <a class="gerd" href="{{ url_for('khorooj') }}" title="خروج">
+      <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+        <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>
+        <path d="M10 8 6 12l4 4"/><path d="M6 12h10"/>
+      </svg>
+    </a>
+
+  </div>
+
+</header>
+
+
+<main class="safhe">
+
+<nav class="rahbari">
+  <a class="rahbari-link {% if safhe_faal == 'emrooz' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('emrooz') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="5" width="18" height="16" rx="3"/>
+      <path d="M3 10h18M8 3v4M16 3v4"/>
+    </svg>
+    <span>امروز</span>
+  </a>
+
+  <a class="rahbari-link {% if safhe_faal == 'mah' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('mah_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="4" width="18" height="17" rx="3"/>
+      <path d="M3 9h18"/>
+      <path d="M8 13h2M14 13h2M8 17h2M14 17h2"/>
+    </svg>
+    <span>ماه</span>
+  </a>
+
+  {% if vizhegi["hadaf"] %}
+
+  <a class="rahbari-link {% if safhe_faal == 'hadaf' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('hadaf_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <circle cx="12" cy="12" r="8"/>
+      <circle cx="12" cy="12" r="3.5"/>
+    </svg>
+    <span>اهداف</span>
+  </a>
+
+  {% endif %}
+
+  <a class="rahbari-link {% if safhe_faal == 'pishraft' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('pishraft') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M4 19h16"/>
+      <path d="M7 19v-6M12 19V6M17 19v-9"/>
+    </svg>
+    <span>پیشرفت</span>
+  </a>
+
+  {% if vizhegi["period"] %}
+  <a class="rahbari-link {% if safhe_faal == 'period' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('period_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M12 21s-7-4.6-7-10a4.4 4.4 0 0 1 7-3.5A4.4 4.4 0 0 1 19 11c0 5.4-7 10-7 10z"/>
+    </svg>
+    <span>پریود</span>
+  </a>
+  {% endif %}
+
+  {% if vizhegi["mali"] %}
+  <a class="rahbari-link {% if safhe_faal == 'mali' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('mali_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <rect x="3" y="7" width="18" height="13" rx="2"/>
+      <path d="M16 11a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+      <path d="M3 11h14"/>
+    </svg>
+    <span>مالی</span>
+  </a>
+  {% endif %}
+
+  <a class="rahbari-link {% if safhe_faal == 'moroor' %}rahbari-link--faal{% endif %}"
+     href="{{ url_for('moroor_safhe') }}">
+    <svg viewBox="0 0 24 24" class="ikon ikon--khat">
+      <path d="M5 4h11l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
+      <path d="M8 13l2.5 2.5L16 10"/>
+    </svg>
+    <span>مرور هفته</span>
+  </a>
+</nav>
+
+  {% if period_hoshdar %}
+    <div class="period-hoshdar">{{ period_hoshdar }}</div>
+  {% endif %}
+
+  {% if vizhegi["gharardad"] %}
+  {% if gharardad_alan %}
+    <div class="gharardad-navar">
+      <span class="gharardad-ikon">🤝</span>
+      <span class="gharardad-matn">قول این هفته: <b>{{ gharardad_alan["matn"] }}</b></span>
+    </div>
+  {% else %}
+    <form class="gharardad-navar gharardad-form" id="gharardad-form">
+      <span class="gharardad-ikon">🤝</span>
+      <input type="text" class="gharardad-vorodi" id="gharardad-matn"
+             placeholder="این هفته به خودت چه قولی می‌دهی؟ (مثلاً: هر روز ۳۰ دقیقه مطالعه)" maxlength="120">
+      <button type="submit" class="afzoodan-dokme">قول می‌دهم</button>
+    </form>
+  {% endif %}
+  {% endif %}
+
+  {# اجنت — همراه هوشمند (فایل جدا) #}
+  <!-- agent moved to modal -->
+
+  {% if vizhegi["barname"] %}
+  {% if barname_darad %}
+    <section class="jabe kelas-jabe">
+
+      <div class="jabe-sar">
+        <h2 class="jabe-onvan">برنامه امروز</h2>
+        <a class="bazeh-dokme" href="{{ url_for('barname_safhe') }}">ویرایش برنامه هفتگی</a>
+      </div>
+
+      {% for e in emtehan_nazdik %}
+        <div class="emtehan-hoshdar {% if e['mande'] == 0 %}emtehan-hoshdar--emrooz{% endif %}">
+          {% if e["mande"] == 0 %}
+            امروز: <b>{{ e["radif"]["onvan"] }}</b>
+          {% else %}
+            <b>{{ e["radif"]["onvan"] }}</b> — {{ fa(e["mande"]) }} روز مانده ({{ e["tarikh_matn"] }})
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      {% if kelasha %}
+        <ul class="karha kelas-emrooz-list">
+          {% for k in kelasha %}
+            <li class="kar kelas-emrooz">
+              <span class="kelas-saat adad">{{ saat_fa(k["shoroo"]) }}{% if k["payan"] %} تا {{ saat_fa(k["payan"]) }}{% endif %}</span>
+              <span class="kar-onvan">{{ k["onvan"] }}</span>
+              {% if k["makan"] %}
+                <span class="kelas-makan">{{ k["makan"] }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% elif not emtehan_nazdik %}
+        <p class="jadval-khali">امروز کلاس یا برنامه‌ای نداری.</p>
+      {% endif %}
+
+    </section>
+  {% else %}
+    <a class="kelas-daawat" href="{{ url_for('barname_safhe') }}">
+      برنامه هفتگی (کلاس‌ها، جلسه‌ها، یادآوری‌ها) را تنظیم کن ←
+    </a>
+  {% endif %}
+  {% endif %}
+
+
+  <section class="jabe jabe--karha">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">کارهای امروز</h2>
+
+      <div class="pishraft" id="pishraft">
+        <img class="pishraft-estiker" id="pishraft-estiker" alt=""
+             src="{{ url_for('static', filename='img/' + halat['tasvir']) }}">
+        <span class="pishraft-matn"    id="pishraft-matn">{{ halat["matn"] }}</span>
+        <span class="pishraft-adad adad" id="pishraft-adad">{{ fa(amar["shode"]) }}/{{ fa(amar["hame"]) }}</span>
+      </div>
+    </div>
+
+    <div class="navar">
+      <div class="navar-por" id="navar-por" data-darsad="{{ amar['darsad'] }}"></div>
+    </div>
+
+
+    <div class="daste">
+      <div class="daste-sar">
+        <span class="daste-neshan">سه کار مهم امروز</span>
+        <span class="daste-shomar adad" id="shomar-mohem">{{ fa(karhaye_mohem|length) }} از {{ fa(saghf_mohem) }}</span>
+      </div>
+
+      <ul class="karha" id="karha-mohem">
+        {% for k in karhaye_mohem %}
+          <li class="kar {% if k['anjam_shode'] %}kar--shode{% endif %}" data-id="{{ k['id'] }}"
+              data-onvan="{{ k['onvan'] }}" data-jozeiat="{{ k['jozeiat'] or '' }}">
+            <button class="tik" aria-label="تیک"></button>
+            <span class="kar-onvan">
+              {% if k["daste_rang"] %}
+                <span class="kar-daste" data-rang="{{ k['daste_rang'] }}">{{ k["daste_esm"] }}</span>
+              {% endif %}
+              {{ k["onvan"] }}
+              {% if k["jozeiat"] %}
+                <span class="kar-jozeiat">{{ k["jozeiat"] }}</span>
+              {% endif %}
+            </span>
+            <button class="kar-amal kar-virayesh" title="ویرایش">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M4 20l4-1L19 8a2 2 0 0 0-3-3L5 16l-1 4z"/></svg>
+            </button>
+            <button class="kar-amal kar-farda" title="بنداز فردا">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M13 7l5 5-5 5"/><path d="M6 12h12"/></svg>
+            </button>
+            <button class="kar-amal kar-hazf" title="حذف">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <form class="afzoodan" data-mohem="1" {% if not ja_darad %}hidden{% endif %}>
+        <input type="text" class="afzoodan-matn" placeholder="یک کار مهم بنویس..." maxlength="120">
+        <select class="afzoodan-daste">
+          <option value="">بی‌دسته</option>
+          {% for d in dasteha %}
+            <option value="{{ d['id'] }}">{{ d["esm"] }}</option>
+          {% endfor %}
+          <option value="__jadid__">+ دسته جدید...</option>
+          <option value="__modiriat__">🗑 مدیریت دسته ها...</option>
+        </select>
+        <button type="button" class="afzoodan-dokme jozeiat-dokme" title="افزودن جزئیات">+ جزئیات</button>
+        <button type="submit" class="afzoodan-dokme">افزودن</button>
+        <textarea class="jozeiat-matn" rows="2" maxlength="500"
+                  placeholder="جزئیات (اختیاری): توضیح، لینک، نکته..." hidden></textarea>
+      </form>
+
+      <p class="daste-por" id="por-mohem" {% if ja_darad %}hidden{% endif %}>
+        هر سه جا پر شد — همین سه تا کافی است
+      </p>
+    </div>
+
+
+    <div class="daste">
+      <div class="daste-sar">
+        <span class="daste-neshan daste-neshan--adi">بقیه کارها</span>
+        <span class="daste-shomar adad" id="shomar-adi">{{ fa(karhaye_adi|length) }}</span>
+      </div>
+
+      <ul class="karha" id="karha-adi">
+        {% for k in karhaye_adi %}
+          <li class="kar {% if k['anjam_shode'] %}kar--shode{% endif %}" data-id="{{ k['id'] }}"
+              data-onvan="{{ k['onvan'] }}" data-jozeiat="{{ k['jozeiat'] or '' }}">
+            <button class="tik" aria-label="تیک"></button>
+            <span class="kar-onvan">
+              {% if k["daste_rang"] %}
+                <span class="kar-daste" data-rang="{{ k['daste_rang'] }}">{{ k["daste_esm"] }}</span>
+              {% endif %}
+              {{ k["onvan"] }}
+              {% if k["jozeiat"] %}
+                <span class="kar-jozeiat">{{ k["jozeiat"] }}</span>
+              {% endif %}
+            </span>
+            <button class="kar-amal kar-virayesh" title="ویرایش">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M4 20l4-1L19 8a2 2 0 0 0-3-3L5 16l-1 4z"/></svg>
+            </button>
+            <button class="kar-amal kar-farda" title="بنداز فردا">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M13 7l5 5-5 5"/><path d="M6 12h12"/></svg>
+            </button>
+            <button class="kar-amal kar-hazf" title="حذف">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <form class="afzoodan" data-mohem="0">
+        <input type="text" class="afzoodan-matn" placeholder="یک کار دیگر بنویس..." maxlength="120">
+        <select class="afzoodan-daste">
+          <option value="">بی‌دسته</option>
+          {% for d in dasteha %}
+            <option value="{{ d['id'] }}">{{ d["esm"] }}</option>
+          {% endfor %}
+          <option value="__jadid__">+ دسته جدید...</option>
+          <option value="__modiriat__">🗑 مدیریت دسته ها...</option>
+        </select>
+        <button type="button" class="afzoodan-dokme jozeiat-dokme" title="افزودن جزئیات">+ جزئیات</button>
+        <button type="submit" class="afzoodan-dokme">افزودن</button>
+        <textarea class="jozeiat-matn" rows="2" maxlength="500"
+                  placeholder="جزئیات (اختیاری): توضیح، لینک، نکته..." hidden></textarea>
+      </form>
+    </div>
+
+  </section>
+
+
+  <section class="jabe jabe--adatha">
+
+    <div class="jabe-sar">
+      <h2 class="jabe-onvan">عادت‌های روزانه</h2>
+
+      <div class="adat-amar">
+        <span class="neshan neshan--sabz">
+          امروز <b class="adad" id="adat-emrooz">{{ fa(adat_emrooz) }}</b>
+        </span>
+        <span class="neshan neshan--atash">
+          <img class="neshan-ikon" alt=""
+               src="{{ url_for('static', filename='img/estiker/atash.png') }}">
+          بهترین زنجیره <b class="adad" id="behtarin-streak">{{ fa(behtarin_streak) }}</b>
+        </span>
+      </div>
+    </div>
+
+    <div class="jadval-adat">
+
+      <div class="jadval-sar">
+        <span class="sotoon-esm">عادت</span>
+        {% for kootah, tarikh in roozhaye_hafte %}
+          <span class="sotoon-rooz {% if tarikh == tarikhhaye_hafte[rooz_emrooz] %}sotoon-rooz--emrooz{% endif %}">
+            {{ kootah }}
+          </span>
+        {% endfor %}
+        <span class="sotoon-streak">
+          <img class="sotoon-ikon" alt="زنجیره"
+               src="{{ url_for('static', filename='img/estiker/atash.png') }}">
+        </span>
+        <span class="sotoon-amal"></span>
+      </div>
+
+      <div class="jadval-badane" id="jadval-badane">
+        {% for a in adatha %}
+          <div class="satr-adat" data-id="{{ a['radif']['id'] }}">
+
+            <span class="adat-esm">
+              <i class="adat-noghte" data-rang="{{ a['radif']['rang'] }}"></i>
+              {{ a["radif"]["esm"] }}
+            </span>
+
+            {% for zade in a["hafte"] %}
+              <button class="khane {% if zade %}khane--zade{% endif %}"
+                      data-tarikh="{{ tarikhhaye_hafte[loop.index0] }}"
+                      data-rang="{{ a['radif']['rang'] }}"
+                      {% if loop.index0 > rooz_emrooz %}disabled{% endif %}
+                      aria-label="تیک"></button>
+            {% endfor %}
+
+            <span class="adat-streak adad">{{ fa(a["streak"]) }}</span>
+
+            <button class="adat-hazf" title="حذف عادت">
+              <svg viewBox="0 0 24 24" class="ikon ikon--khat"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+
+          </div>
+        {% endfor %}
+      </div>
+
+      <p class="jadval-khali" id="adat-khali" {% if adatha %}hidden{% endif %}>
+        هنوز عادتی نساخته‌ای — اسم یک عادت را بنویس
+      </p>
+
+    </div>
+
+    <form class="afzoodan" id="afzoodan-adat">
+      <input type="text" class="afzoodan-matn" placeholder="اسم یک عادت بنویس..." maxlength="60">
+      <button type="submit" class="afzoodan-dokme">افزودن</button>
+    </form>
+
+  </section>
+
+
+    {% if vizhegi["tamarkoz"] %}
+<section class="jabe jabe--tamarkoz" id="timer-panel" data-owner="{{ karbar.id }}" data-csrf="{{ timer_csrf }}" data-date="{{ timer_tarikh }}" data-timer-look="{{ vizhegi.timer_zaher }}" data-timer-reduce="{{ vizhegi.timer_kahesh }}">
+<div class="jabe-sar"><h2 class="jabe-onvan">تایمر</h2><span class="neshan">امروز: <b id="tamarkoz-jam" class="adad">{{ fa(tamarkoz_emrooz) }}</b> دقیقه</span></div>
+<div class="timer-workspace">
+<div class="timer-controls">
+<div class="timer-mode-buttons" aria-label="حالت تایمر"><button type="button" class="btn" data-timer-mode="makous" aria-pressed="true">معکوس</button><button type="button" class="btn" data-timer-mode="kornometr" aria-pressed="false">کرنومتر</button></div>
+<div class="timer-configuration">
+<div class="timer-fields">
+<label class="timer-mode-original">حالت تایمر<select id="timer-mode"><option value="makous">شمارش معکوس با قفل داخل برنامه</option><option value="kornometr">کرنومتر آزاد</option></select></label>
+<label>زمان برای کدام کار ثبت شود؟<select id="tamarkoz-baraye"><option value="">ثبت مستقل (بدون اتصال به کار)</option>
+{% if karhaye_mohem or karhaye_adi %}<optgroup label="کارهای امروز">{% for k in karhaye_mohem %}<option value="kar:{{ k.id }}">{{ k.onvan }}</option>{% endfor %}{% for k in karhaye_adi %}<option value="kar:{{ k.id }}">{{ k.onvan }}</option>{% endfor %}</optgroup>{% endif %}
+{% if adatha %}<optgroup label="عادت ها">{% for a in adatha %}<option value="adat:{{ a.radif.id }}">{{ a.radif.esm }}</option>{% endfor %}</optgroup>{% endif %}
+<option value="azad">عنوان دلخواه</option></select></label>
+<label hidden>عنوان دلخواه<input id="timer-free-title" maxlength="60" placeholder="مثلا مطالعه یا تمرین"></label>
+<div data-timer-minutes><label>مدت شمارش معکوس به دقیقه<input type="text" inputmode="numeric" id="tamarkoz-daghighe" maxlength="3" value="25"></label><div class="timer-presets"><button type="button" class="bazeh-dokme tamarkoz-pish" data-d="15">۱۵</button><button type="button" class="bazeh-dokme tamarkoz-pish" data-d="25">۲۵</button><button type="button" class="bazeh-dokme tamarkoz-pish" data-d="45">۴۵</button><button type="button" class="bazeh-dokme tamarkoz-pish" data-d="60">۶۰</button></div></div>
+</div>
+</div>
+<p class="timer-target-status" id="timer-target-status" aria-live="polite"></p>
+<p class="timer-save-hint">با «پایان و ثبت»، دقیقه های کامل برای همین مورد ذخیره می شوند.</p>
+<p class="tamarkoz-faz" id="tamarkoz-faz" aria-live="polite">حالت و موضوع را انتخاب کن، سپس شروع بزن.</p>
+<div class="timer-buttons"><button type="button" class="btn btn--asli" id="tamarkoz-shoroo">شروع</button><button type="button" class="btn" id="tamarkoz-maks" disabled>مکث</button><button type="button" class="btn" id="tamarkoz-payan" disabled>پایان و ثبت</button><button type="button" class="bazeh-dokme" id="timer-discard" disabled>کنار گذاشتن بدون ثبت</button></div>
+</div>
+<div class="timer-display">
+<div class="timer-clock-host" id="timer-clock-host"><div class="tamarkoz-saat" id="tamarkoz-saat" dir="ltr" role="timer">00:00</div></div>
+</div>
+</div>
+<details class="timer-help-details"><summary>راهنمای تایمر و محدودیت ها</summary><p class="timer-help">کرنومتر هنگام رفتن به صفحه های دیگر همین زبانه ادامه دارد؛ برای کنترلش به امروز برگرد. شمارش معکوس با خروج از صفحه مکث می شود. سقف هر نوبت ۱۸۰ دقیقه است؛ فقط دقیقه های کامل ثبت می شوند و زمان مکث حساب نمی شود. نوبت به تاریخ روز شروع نسبت داده می شود.</p>
+<p class="timer-help">قفل فقط داخل پلنر است؛ مرورگر نمی تواند خروج از برنامه یا بستن پنجره را کاملا ممنوع کند. صدا به مجوز و تنظیمات مرورگر وابسته است. پس از خطای ارتباط، نوبت را کنار نگذار؛ با همان دکمه دوباره برای ثبت تلاش کن.</p>
+</details><noscript><p class="timer-help">برای استفاده از تایمر، جاوااسکریپت مرورگر باید روشن باشد.</p></noscript>
+</section>
+{% endif %}
+
+
+  <div class="do-sotoon">
+
+    <section class="jabe jabe--hal">
+
+      <div class="jabe-sar">
+        <h2 class="jabe-onvan">حال امروز</h2>
+        <span class="neshan" id="hal-matn">{{ hal_matn(hal_emrooz["hal"]) }}</span>
+      </div>
+
+      <div class="hal-menu" id="hal-menu">
+        {% for n in range(1, 11) %}
+          <button class="hal-goone {% if hal_emrooz['hal'] == n %}hal-goone--faal{% endif %}"
+                  data-nomre="{{ n }}" title="{{ hal_matn(n) }}">
+            <img class="hal-estiker" alt="{{ hal_matn(n) }}"
+                 src="{{ url_for('static', filename='img/estiker/h' ~ n ~ '.png') }}">
+            <span class="hal-barchasb-matn">{{ hal_matn(n) }}</span>
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="khab">
+        <label class="khab-barchasb" for="khab-vorodi">دیشب چند ساعت خوابیدی؟ 🌙</label>
+        <div class="khab-radif">
+          <input type="text" class="afzoodan-matn saat-vorodi khab-vorodi" id="khab-vorodi"
+                 placeholder="مثلا 7.5" maxlength="4"
+                 value="{% if hal_emrooz['khab'] %}{{ hal_emrooz['khab'] }}{% endif %}">
+        </div>
+
+        <div class="keyfiat-menu">
+          {% for k in keyfiatha %}
+            <button type="button" class="hal-goone keyfiat-goone {% if hal_emrooz['khab_keyfiat'] == k %}hal-goone--faal{% endif %}"
+                    data-keyfiat="{{ k }}">
+              <img class="hal-estiker" alt=""
+                   src="{{ url_for('static', filename='img/estiker/' ~ keyfiat_tasvir[k]) }}">
+              <span class="hal-barchasb-matn">{{ k }}</span>
+            </button>
+          {% endfor %}
+        </div>
+
+        {% if vizhegi["khabsaat"] %}
+          <div class="khab-radif khab-saatha">
+            <span class="khab-riz">از ساعت</span>
+            <input type="text" class="afzoodan-matn saat-vorodi saat-khab" data-sotoon="khab_az"
+                   placeholder="23" maxlength="5" value="{{ hal_emrooz['khab_az'] or '' }}">
+            <span class="khab-riz">تا</span>
+            <input type="text" class="afzoodan-matn saat-vorodi saat-khab" data-sotoon="khab_ta"
+                   placeholder="6:30" maxlength="5" value="{{ hal_emrooz['khab_ta'] or '' }}">
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="khab">
+        <label class="khab-barchasb" for="zohr-vorodi">خواب ظهر چقدر بود؟ (اختیاری) 😴</label>
+        <div class="khab-radif">
+          <input type="text" class="afzoodan-matn saat-vorodi khab-vorodi" id="zohr-vorodi"
+                 placeholder="مثلا 1" maxlength="4"
+                 value="{% if hal_emrooz['khab_zohr'] %}{{ hal_emrooz['khab_zohr'] }}{% endif %}">
+        </div>
+
+        {% if vizhegi["khabsaat"] %}
+          <div class="khab-radif khab-saatha">
+            <span class="khab-riz">از ساعت</span>
+            <input type="text" class="afzoodan-matn saat-vorodi saat-khab" data-sotoon="zohr_az"
+                   placeholder="14" maxlength="5" value="{{ hal_emrooz['zohr_az'] or '' }}">
+            <span class="khab-riz">تا</span>
+            <input type="text" class="afzoodan-matn saat-vorodi saat-khab" data-sotoon="zohr_ta"
+                   placeholder="15" maxlength="5" value="{{ hal_emrooz['zohr_ta'] or '' }}">
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="khab">
+        <label class="khab-barchasb" for="ab-vorodi">امروز چند لیوان آب خوردی؟ 💧</label>
+        <input type="text" class="afzoodan-matn saat-vorodi khab-vorodi" id="ab-vorodi"
+               placeholder="مثلا 6" maxlength="2"
+               value="{% if hal_emrooz['ab'] is not none %}{{ hal_emrooz['ab'] }}{% endif %}">
+      </div>
+
+    </section>
+
+
+    <section class="jabe jabe--zehn">
+
+      <div class="jabe-sar">
+        <h2 class="jabe-onvan">یادداشت امروز</h2>
+        <span class="zabt" id="zabt">ذخیره شد</span>
+      </div>
+
+      <div class="field">
+        <label for="che-adami">امروز می‌خوام چه آدمی باشم؟</label>
+        <textarea id="che-adami" class="matn-koochak" rows="3"
+                  maxlength="300" placeholder="یک جمله کوتاه...">{{ hal_emrooz["che_adami"] or "" }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="zehn-dargir">چی ذهنمو درگیر کرده؟</label>
+        <textarea id="zehn-dargir" class="matn-koochak" rows="3"
+                  maxlength="300" placeholder="بنویس تا سبک شوی...">{{ hal_emrooz["zehn_dargir"] or "" }}</textarea>
+      </div>
+
+    </section>
+
+  </div>
+
+
+  <section class="jabe jabe--payan">
+    <button class="dokme-payan {% if hal_emrooz['tamam_shode'] %}dokme-payan--shode{% endif %}"
+            id="dokme-tamam">
+      <span class="dokme-payan-estiker" id="dokme-payan-estiker">
+        {% if hal_emrooz["tamam_shode"] %}
+          <img class="payan-ikon" alt=""
+               src="{{ url_for('static', filename='img/estiker/mah.png') }}">
+        {% else %}
+          <svg viewBox="0 0 24 24" class="ikon ikon--khat payan-tik"><path d="M5 13l4.5 4.5L19 7"/></svg>
+        {% endif %}
+      </span>
+      <span class="dokme-payan-matn" id="tamam-matn">
+        {% if hal_emrooz["tamam_shode"] %}امروز بسته شد{% else %}امروز تمام{% endif %}
+      </span>
+    </button>
+    <p class="payan-payam" id="payan-payam" hidden></p>
+    <p class="payan-rahnama" id="payan-rahnama"
+       {% if not hal_emrooz["tamam_shode"] %}hidden{% endif %}>
+      امروز قفل شد — برای ویرایش دوباره همین دکمه را بزن
+    </p>
+
+    {% if rooz_azad_emrooz == "kharab" %}
+      <div class="azad-baner azad-baner--kharab">
+        <p>🩹 اشکالی ندارد — روزهای خراب هم جزو مسیرند. امروز در آمار حساب نمی‌شود و زنجیره‌ات نمی‌شکند.</p>
+        <p class="azad-pishnahad">اگر خواستی فقط یک قدم کوچک بردار: یکی از کارها را ۵ دقیقه شروع کن. همین کافی است.</p>
+        <button type="button" class="btn azad-bargasht" data-noe="">برگرداندن — امروز عادی باشد</button>
+      </div>
+    {% elif rooz_azad_emrooz == "azad" %}
+      <div class="azad-baner">
+        <p>🏖 امروز استراحت است. خوش بگذرد — فردا با انرژی برمی‌گردی. زنجیره‌ات سر جایش می‌ماند.</p>
+        <button type="button" class="btn azad-bargasht" data-noe="">برگرداندن — امروز عادی باشد</button>
+      </div>
+    {% else %}
+      <div class="azad-dokmeha">
+        <button type="button" class="azad-dokme" data-noe="kharab">امروز روز من نبود 🩹</button>
+        <button type="button" class="azad-dokme" data-noe="azad">امروز استراحت است 🏖</button>
+      </div>
+    {% endif %}
+  </section>
+
+</main>
+
+
+<footer class="paeen">
+  <span class="paeen-jomle">{{ jomle_rooz }}</span>
+</footer>
+
+<script type="application/json" id="tarikhhaye-hafte">{{ tarikhhaye_hafte | tojson }}</script>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/agent.js') }}"></script>
+
+{% if vizhegi["tamarkoz"] %}<script src="{{ url_for('static',filename='js/timer_appearance.js') }}"></script><script src="{{ url_for('static',filename='js/timer.js') }}"></script>{% endif %}
+
+<!-- Agent 3D modal -->
+<div id="agent-modal" class="agent-modal" hidden aria-hidden="true" role="dialog" aria-label="همراه هوشمند">
+  <div class="agent-modal-backdrop" id="agent-modal-backdrop"></div>
+  <div class="agent-modal-box">
+    <div class="agent-modal-head">
+      <div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">🤖</span><b style="font-size:13px">همراه هوشمند</b><span style="font-size:10px;color:var(--matn-2);background:var(--sath-2);padding:2px 7px;border-radius:999px">فقط داده خودت</span></div>
+      <button class="agent-modal-close" id="agent-modal-close" aria-label="بستن">✕</button>
+    </div>
+    <div style="padding:14px">
+      <section class="jabe agent-box" id="agent-box" aria-label="پیشنهادهای اجنت" style="padding:16px 14px">
+  <div class="jabe-sar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:16px">🤖</span>
+      <h3 class="jabe-onvan" style="margin:0;font-size:13px">همراه هوشمند</h3>
+      <span style="font-size:10px;color:var(--matn-2);background:var(--sath-2);padding:2px 7px;border-radius:999px">فقط داده خودت</span>
+    </div>
+    <button class="bazeh-dokme" id="agent-refresh" type="button" title="به‌روزرسانی پیشنهادها" style="font-size:11px;padding:6px 10px">تازه‌سازی</button>
+  </div>
+
+  <div id="agent-cards" aria-live="polite"></div>
+  <p class="tanzim-tozih" style="margin:4px 0 0;font-size:10px;color:var(--matn-2)">پیشنهادها فقط خواندنی‌اند؛ اجنت دسته را حدس نمی‌زند و چیزی به بیرون نمی‌فرستد.</p>
+
+  <div class="agent-chat" style="margin-top:14px;border-top:1px solid var(--khat,#e5e7eb);padding-top:12px">
+    <h4 style="margin:0 0 8px;font-size:12px">بپرس</h4>
+    <div id="agent-chat-log" style="max-height:180px;overflow:auto;border:1px solid var(--khat,#e5e7eb);border-radius:12px;padding:8px;background:var(--sath-2)"></div>
+    <form id="agent-chat-form" style="display:flex;gap:8px;margin-top:8px">
+      <input id="agent-chat-input" type="text" maxlength="500" placeholder="مثلا: پیشرفتم چقدره؟ بودجه‌م چطوره؟ فردا چی دارم؟" autocomplete="off" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--khat,#e5e7eb);font-size:12px;color:var(--matn);background:var(--sath-2)">
+      <button id="agent-chat-send" class="bazeh-dokme" type="submit" style="background:#7c5cff !important;color:#fff !important;border:0 !important;padding:10px 16px !important;border-radius:10px !important;flex:0 0 auto !important;font-weight:700 !important;box-shadow:0 2px 8px rgba(124,92,255,.35) !important;">ارسال</button>
+    </form>
+    <p class="tanzim-tozih" style="margin:6px 0 0;font-size:10px;color:var(--matn-2)">جواب فقط از داده خودت (کار، عادت، مالی، پریود، برنامه). نمونه: «این هفته چقدر پیشرفت کردم؟»</p>
+  </div>
+
+  <div class="agent-tarikhche-wrap" style="margin-top:14px;border-top:1px solid var(--khat,#e5e7eb);padding-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <h4 style="margin:0;font-size:12px">بایگانی <span id="agent-tarikhche-count" style="font-size:10px;color:var(--matn-2);background:var(--sath-2);padding:1px 6px;border-radius:999px">0</span></h4>
+      <div style="display:flex;gap:6px">
+        <button id="agent-tarikhche-toggle" class="bazeh-dokme" type="button" style="font-size:11px;padding:6px 10px">نمایش بایگانی</button>
+        <button id="agent-hazf-hame" class="bazeh-dokme" type="button" style="font-size:11px;padding:6px 10px;color:#c0392b">حذف همه</button>
+      </div>
+    </div>
+    <div id="agent-tarikhche" style="display:none">
+      <div id="agent-tarikhche-list"></div>
+      <p class="tanzim-tozih" style="font-size:10px;color:var(--matn-2);margin-top:8px">هر سوالی که می‌پرسی همراه جوابش اینجا بایگانی می‌شود — نمونه همان سوال‌های بالا.</p>
+    </div>
+  </div>
+
+</section>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

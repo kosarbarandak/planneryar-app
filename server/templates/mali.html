@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت مالی | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.money-page { max-width:1100px; padding-block:28px; }
+.money-page .jabe { padding:22px; margin-block:20px; }
+.money-head,.money-row,.money-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.money-head { margin-block-end:24px; }
+.money-page h1 { font-size:21px; }.money-page h2 { font-size:15px; margin:0 0 18px; }
+.money-help { font-size:12px; line-height:2; color:var(--matn-3); margin-block:12px; }
+.money-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.money-metric { background:rgba(136,119,207,.09); border:1px solid rgba(157,139,205,.24); padding:18px 14px; border-radius:14px; }
+.money-metric small { font-size:11px; line-height:1.9; }.money-metric b { display:block; font-size:20px; margin-block:12px 6px; overflow-wrap:anywhere; }
+.money-positive { color:#63bdac; }.money-negative { color:#dc809b; }
+.money-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-block:18px; }
+.money-field { display:grid; gap:9px; font-size:12px; min-width:0; }
+.money-field input,.money-field select,.money-field textarea { width:100%; box-sizing:border-box; background:var(--sath-2); color:var(--matn); border:1px solid rgba(157,139,205,.32); border-radius:10px; padding:11px 12px; font:inherit; line-height:1.9; min-width:0; }
+.money-full { grid-column:1/-1; }.money-page summary { cursor:pointer; font-size:13px; padding-block:8px; line-height:1.9; }
+.money-page label:has([name=mablagh]) input,.money-page input[name=aval] { direction:ltr; text-align:right; }
+.money-item { border:1px solid rgba(157,139,205,.24); border-radius:12px; padding:16px; margin-block:12px; }
+.money-item h3 { font-size:13px; margin:0; }.money-item p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.money-small { font-size:11px; line-height:1.9; color:var(--matn-3); }.money-inline { display:inline; }.money-inline button { font-size:11px; }
+.money-error { border:1px solid #cd7195; padding:16px; border-radius:12px; font-size:12px; line-height:2; }
+.money-deleted { opacity:.7; }.money-badge { font-size:10px; padding:4px 8px; border-radius:6px; background:rgba(157,139,205,.12); }
+.money-page [hidden] { display:none!important; }
+@media(max-width:650px){ .money-metrics,.money-form { grid-template-columns:repeat(2,minmax(0,1fr)); }.money-page .jabe { padding:16px 12px; }.money-field { grid-column:1/-1; }.money-metric b { font-size:17px; } }
+
+.money-page .jabe { padding:18px 20px; margin-block:18px; }
+.money-head h1 { margin:8px 0 0; }.money-eyebrow { font-size:11px; color:var(--matn-3); }
+.money-toolbar { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:16px; margin-block:20px; }
+.money-toolbar .btn:disabled { opacity:.45; cursor:not-allowed; }
+.money-welcome { padding:18px 20px; border:1px dashed rgba(145,128,205,.4); border-radius:14px; margin-block:18px; background:rgba(145,128,205,.04); }
+.money-welcome>b { font-size:13px; }
+.money-range { display:flex; flex-wrap:wrap; align-items:end; gap:14px; margin-block:18px; }
+.money-range .money-field { flex:0 1 180px; }.money-range input { padding:9px 12px; }
+.money-metric { padding:14px 12px; }.money-metric b { font-size:19px; margin-block:10px 6px; }
+.money-account-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+.money-account { padding:18px; border:1px solid rgba(145,128,205,.35); border-radius:15px; background:linear-gradient(135deg,rgba(123,106,191,.13),rgba(73,152,143,.07)); }
+.money-account h3 { font-size:13px; margin:0; }.money-account-balance { display:block; font-size:21px; margin-block:20px 14px; overflow-wrap:anywhere; }.money-account-balance small { font-size:10px; font-weight:normal; }
+.money-dialog { position:fixed; inset:0; margin:auto; width:min(620px,calc(100vw - 32px)); box-sizing:border-box; max-height:85vh; padding:22px; border:1px solid rgba(158,139,208,.5); border-radius:18px; background:var(--sath); color:var(--matn); box-shadow:0 24px 80px #0006; }
+.money-dialog::backdrop { background:rgba(4,7,15,.75); backdrop-filter:blur(4px); }
+.money-dialog h2 { font-size:16px; margin:0; }.money-dialog .money-form { margin-block:22px 0; }
+.money-category-list { display:flex; flex-wrap:wrap; gap:10px; margin-block:18px; }
+.money-list-filters { display:grid; grid-template-columns:2fr 1fr 1fr; gap:14px; margin-block:18px; }
+@media(max-width:650px){ .money-page .jabe { padding:16px 12px; }.money-list-filters { grid-template-columns:1fr 1fr; }.money-list-filters>.money-field:first-child { grid-column:1/-1; }.money-list-filters .money-field { grid-column:auto; }.money-dialog { padding:18px 14px; }.money-range .money-field { flex:1 1 135px; } }
+.money-planning-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin-block-start:20px; }
+.money-planning-grid h3 { font-size:13px; margin-block:0 12px; }
+.money-planning-summary { display:flex; flex-wrap:wrap; gap:14px 28px; font-size:12px; line-height:2; margin-block:18px; }
+.money-progress { height:7px; border-radius:5px; background:rgba(160,130,200,.14); overflow:hidden; }
+.money-progress-fill { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#9c7ed2,#60afaa); }
+@media(max-width:700px){.money-planning-grid { grid-template-columns:1fr; }}
+.money-nav { display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:10px; margin-block:16px; }
+.money-nav .btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; padding:10px 14px; font-size:12px; text-decoration:none; }
+.money-tools-unified { margin-block:22px; gap:10px; }
+.money-tools-unified .btn:disabled { opacity:.45; cursor:not-allowed; }
+.money-tools-unified { justify-content:flex-start; margin-block:16px; }
+.money-sections { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:8px; margin-block:18px; padding-block-end:14px; border-bottom:1px solid rgba(157,139,205,.25); }
+.money-sections a { display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border:1px solid rgba(157,139,205,.3); border-radius:9px; color:var(--matn); text-decoration:none; font-size:12px; background:var(--sath-2); }
+.money-sections a[aria-current="location"] { background:rgba(173,117,168,.19); border-color:#b98bb9; font-weight:bold; }
+.money-sections a:focus-visible { outline:2px solid #b98bb9; outline-offset:3px; }
+.money-subtools { justify-content:flex-start; gap:10px; margin-block:14px; }
+@media(max-width:500px){.money-sections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }.money-sections a { padding:10px 8px; }}
+</style>
+</head>
+<body>
+<main class="safhe money-page">
+<div class="money-head"><div><span class="money-eyebrow">حساب روشن، تصمیم آگاهانه</span><h1>مدیریت مالی</h1></div><div class="money-actions"><a class="bazeh-dokme" href="{{ url_for('emrooz') }}">امروز</a><a class="bazeh-dokme" href="{{ url_for('tanzimat_safhe') }}">تنظیمات</a></div></div>
+<div class="money-nav money-tools-unified" aria-label="عملیات اصلی مالی">
+<button class="btn btn--asli" type="button" data-open-dialog="money-entry" {% if not (hesabha | rejectattr('arshiv') | list) %}disabled title="ابتدا حساب بساز"{% endif %}>ثبت تراکنش</button>
+<a class="bazeh-dokme" href="{{ url_for('mali_modir_safhe') }}">مدیریت حساب و دسته</a>
+</div>
+<nav class="money-sections" aria-label="بخش های مالی">
+<a href="#money-overview" data-money-section="overview">نمای کلی</a>
+<a href="#money-history" data-money-section="transactions">تراکنش ها</a>
+<a href="#money-planning" data-money-section="planning">برنامه مالی</a>
+<a href="{{ url_for('mali_gozaresh_safhe',az=az,ta=ta) }}">گزارش ها</a>
+</nav>
+{% if not (hesabha | rejectattr('arshiv') | list) %}<div class="money-welcome"><b>شروع ساده، بدون اطلاعات ساختگی</b><p class="money-help">یک حساب با موجودی و تاریخ شروع دلخواه بساز؛ بعد درآمد، هزینه یا انتقال را ثبت کن. هیچ حساب بانکی به برنامه متصل نمی شود.</p><button class="btn" type="button" data-open-dialog="money-account-dialog">ساخت اولین حساب</button></div>{% endif %}
+{% if khata %}<p class="money-error" role="alert">{{ khata }}؛ هیچ تغییر ناقصی ذخیره نشده است.</p>{% endif %}
+<form method="get" class="money-range"><label class="money-field">از تاریخ شمسی<input name="az" value="{{ az }}" required dir="ltr"></label><label class="money-field">تا تاریخ شمسی<input name="ta" value="{{ ta }}" required dir="ltr"></label><div><button class="btn" type="submit">نمایش بازه</button></div></form>
+<section class="jabe" id="money-overview" data-money-panel="overview">
+<h2>نمای کلی</h2><p class="money-help">در هزینه مشترک فقط سهم خودت هزینه مصرفی است، نه کل مبلغ پرداخت شده. هزینه پرداخت شده توسط دیگری هم از تاریخ ثبت، در هزینه شخصی و بودجه حساب می شود؛ بدون برداشت اولیه از حساب. جزئیات آن را در بخش تراکنش ها ← هزینه مشترک ببین.</p>
+
+<div class="money-metrics">
+<div class="money-metric"><small>موجودی فعلی همه حساب ها</small><b>{{ pool(mandeh) }}</b><small>تومان؛ مستقل از بازه گزارش</small></div>
+<div class="money-metric"><small>درآمد انجام شده در بازه</small><b class="money-positive">{{ pool(daramad) }}</b><small>تومان</small></div>
+<div class="money-metric"><small>هزینه خالص بازه</small><b class="money-negative">{{ pool(hazine) }}</b><small>تومان</small></div>
+<div class="money-metric"><small>اختلاف درآمد و هزینه بازه</small><b>{{ pool(ekhtelaf) }}</b><small>این عدد، موجودی حساب نیست</small></div>
+</div>
+<p class="money-help">هزینه ثبت شده: {{ pool(hazine_kol) }} · پول برگشتی در بازه: {{ pool(bargasht_mablagh) }} تومان. برگشت، در تاریخ دریافت از هزینه خالص کم می شود و درآمد نیست.</p>
+<p class="money-help">برنامه ریزی شده در این بازه: {{ pool(barname_daramad) }} تومان دریافت و {{ pool(barname_hazine) }} تومان پرداخت. تا تایید انجام، روی موجودی و درآمد و هزینه واقعی اثر ندارند. انتقال بین حساب های خودت هم درآمد یا هزینه نیست.</p>
+</section>
+<section class="jabe" id="money-accounts" data-money-panel="overview"><div class="money-row"><h2>حساب ها</h2><button class="btn" type="button" data-open-dialog="money-account-dialog">حساب جدید</button></div>
+<div class="money-account-grid">{% for a in hesabha %}<article class="money-account"><div class="money-row"><h3>{{ a.esm }}</h3><span class="money-badge">{{ hesab_noe[a.noe] }}{{ ' · بایگانی' if a.arshiv else '' }}</span></div><b class="money-account-balance">{{ pool(a.mandeh) }} <small>تومان</small></b><span class="money-small">موجودی اولیه {{ pool(a.aval) }} · {{ fa(a.tarikh_aval) }}</span></article>{% else %}<p class="money-help">حساب ها بعد از ساخت، اینجا نمایش داده می شوند.</p>{% endfor %}</div>
+<dialog class="money-dialog" id="money-account-dialog" data-auto-open="{{ 'true' if khata and values.get('amal')=='hesab' else 'false' }}"><div class="money-row"><h2>حساب جدید</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal')=='hesab' %}<p class="money-error" role="alert">{{ khata }}</p>{% endif %}<form method="post" class="money-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="hesab">
+<label class="money-field">نام حساب<input name="esm" maxlength="60" required value="{{ values.get('esm','') if values.get('amal')=='hesab' else '' }}"></label>
+<label class="money-field">نوع<select name="noe">{% for k,v in hesab_noe.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label class="money-field">موجودی اولیه به تومان<input name="aval" inputmode="numeric" value="{{ values.get('aval','0') }}" required></label>
+<label class="money-field">تاریخ موجودی اولیه<input name="tarikh_aval" value="{{ values.get('tarikh_aval',emrooz) }}" dir="ltr" required></label>
+<p class="money-help money-full">تاریخ شروع را پیش از اولین تراکنشی بگذار که می خواهی وارد کنی. موجودی اولیه باید مربوط به قبل از تراکنش های ثبت شده از آن تاریخ باشد؛ دوباره شمرده نشود.</p><div><button class="btn btn--asli" type="submit">ساخت حساب</button></div></form></dialog>
+</section>
+<dialog class="money-dialog" id="money-entry" data-auto-open="{{ 'true' if edit or (khata and values.get('amal')=='sanad') else 'false' }}"><div class="money-row"><h2>{{ 'ویرایش تراکنش' if edit else 'ثبت تراکنش' }}</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal')=='sanad' %}<p class="money-error" role="alert">{{ khata }}</p>{% endif %}
+{% if not (hesabha | rejectattr('arshiv') | list) %}<p class="money-help">ابتدا یک حساب بساز.</p>{% else %}
+<form method="post" class="money-form" id="money-transaction">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="sanad"><input type="hidden" name="darkhast" value="{{ darkhast }}"><input type="hidden" name="sid" value="{{ txn.get('sid','') }}"><input type="hidden" name="noskhe" value="{{ txn.get('noskhe','') }}">
+<label class="money-field">نوع<select name="noe" id="money-kind">{% for k,v in noeha.items() %}<option value="{{ k }}" {% if txn.get('noe')==k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label class="money-field">مبلغ به تومان<input name="mablagh" inputmode="numeric" value="{{ txn.get('mablagh','') }}" placeholder="مثلا 250,000" required></label>
+<label class="money-field">حساب / مبدا<select name="hesab_id">{% for a in hesabha if not a.arshiv %}<option value="{{ a.id }}" {% if txn.get('hesab_id')|string==a.id|string %}selected{% endif %}>{{ a.esm }}</option>{% endfor %}</select></label>
+<label class="money-field" id="money-destination">حساب مقصد<select name="maghsad_id">{% for a in hesabha if not a.arshiv %}<option value="{{ a.id }}" {% if txn.get('maghsad_id')|string==a.id|string %}selected{% endif %}>{{ a.esm }}</option>{% endfor %}</select></label>
+<label class="money-field" id="money-category">دسته<select name="daste_id"><option value="">بدون دسته</option>{% for a in dasteha if not a.arshiv %}<option value="{{ a.id }}" data-kind="{{ a.noe }}" {% if txn.get('daste_id')|string==a.id|string %}selected{% endif %}>{{ a.esm }}</option>{% endfor %}</select></label>
+<label class="money-field">تاریخ شمسی<input name="tarikh" dir="ltr" value="{{ txn.get('tarikh',emrooz) }}" required></label>
+<label class="money-field">وضعیت<select name="vaziat"><option value="anjam" {% if txn.get('vaziat')=='anjam' %}selected{% endif %}>انجام شده</option><option value="barname" {% if txn.get('vaziat')=='barname' %}selected{% endif %}>برنامه ریزی شده؛ بدون اثر روی موجودی</option></select></label>
+<label class="money-field money-full">توضیح (اختیاری)<textarea name="tozih" maxlength="500" rows="2">{{ txn.get('tozih','') }}</textarea></label>
+<div class="money-actions money-full"><button class="btn btn--asli" type="submit">{{ 'ذخیره ویرایش' if edit else 'ثبت تراکنش' }}</button>{% if edit %}<a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">انصراف از ویرایش</a>{% endif %}</div>
+<p class="money-help money-full">اعداد صحیح فارسی و انگلیسی پذیرفته می شوند. پرداخت برنامه ریزی شده خودکار انجام شده نمی شود؛ بعد از پرداخت، وضعیت را ویرایش کن. موجودی منفی منع نمی شود؛ از ثبت های واقعی خودت استفاده کن.</p>
+</form>{% endif %}
+
+{% if roydadha %}<details><summary>تاریخچه همین تراکنش</summary>{% for e in roydadha %}<p class="money-help">{{ fa(e.zaman) }} · {{ {'sakhtan':'ایجاد','virayesh':'ویرایش','hazf':'حذف','bazgardani':'بازگردانی','sabt':'ذخیره تقسیم','pak':'برداشتن تقسیم'}.get(e.amal,e.amal) }}</p><details><summary>جزئیات قبل و بعد</summary><pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px">{{ e.ghabl }}
+{{ e.baad }}</pre></details>{% endfor %}</details>{% endif %}
+</dialog>
+
+{% macro plan_history(events) %}<details><summary>تاریخچه تغییرات ({{ fa(events|length) }})</summary>{% for e in events %}<div class="money-item"><p class="money-small">{{ {'sakhtan':'ایجاد','virayesh':'ویرایش','arshiv':'بایگانی'}.get(e.amal,e.amal) }} · {{ fa(e.zaman) }}</p>{% if e.ghabl and e.baad %}{% for key,label in [('esm','نام'),('mablagh','مبلغ'),('az','شروع بازه'),('ta','پایان بازه'),('mohlat','موعد')] %}{% if key in e.ghabl and key in e.baad and e.ghabl[key]!=e.baad[key] %}<p class="money-small">{{ label }}: {{ pool(e.ghabl[key]) if key=='mablagh' else fa(e.ghabl[key] or 'بدون موعد') }} ← {{ pool(e.baad[key]) if key=='mablagh' else fa(e.baad[key] or 'بدون موعد') }}</p>{% endif %}{% endfor %}{% endif %}</div>{% endfor %}</details>{% endmacro %}
+<section class="jabe" id="money-planning" data-money-panel="planning">
+<div class="money-row"><h2>برنامه مالی</h2></div>
+<div class="money-actions money-subtools"><a class="btn" href="{{ url_for('mali_bedehi_safhe') }}">بدهی، طلب و اقساط</a><a class="btn" href="{{ url_for('mali_tekrar_safhe') }}">پرداخت های تکراری</a><a class="btn" href="/mali/payamak">پیامک بانکی</a><a class="btn" href="/mali/darayi">دارایی طلا/دلار</a></div>
+<div class="money-row"><h2>بودجه و هدف پس انداز</h2><div class="money-actions"><a class="btn" href="{{ url_for('mali_safhe',az=az,ta=ta,form='boodje') }}#money-budget-dialog">بودجه جدید</a><a class="btn" href="{{ url_for('mali_safhe',az=az,ta=ta,form='hadaf') }}#money-goal-dialog">هدف جدید</a><button class="btn" type="button" data-open-dialog="money-reserve-dialog" {% if not (hesabha | rejectattr('arshiv') | list) or not hadafhaye_mali %}disabled{% endif %}>کنار گذاشتن / آزادسازی</button></div></div>
+<div class="money-planning-summary"><p>کنار گذاشته شده: <b>{{ pool(kenar_total) }}</b> تومان</p><p>مانده تخصیص نیافته: <b>{{ pool(takhsis_nayafte) }}</b> تومان</p></div>
+<p class="money-help">کنار گذاشتن، فقط تخصیص مجازی از حساب است؛ انتقال بانکی یا هزینه نیست. مانده تخصیص نیافته، تعهدات پرداخت نشده را کم نمی کند و توصیه برای خرج کردن نیست.</p>
+{% for a in hesab_takhsis if a.azad < 0 %}<p class="money-error">در حساب «{{ a.esm }}» مبلغ کنار گذاشته شده از موجودی فعلی بیشتر است؛ ثبت هزینه یا انتقال را بررسی کن یا بخشی از تخصیص را آزاد کن.</p>{% endfor %}
+<div class="money-planning-grid"><div><h3>بودجه دسته ها</h3><p class="money-small">هر بودجه با بازه خودش محاسبه می شود، مستقل از فیلتر گزارش بالا.</p>
+{% for b in boodjeha %}<article class="money-item"><div class="money-row"><h3>{{ b.esm }}</h3><b>{{ pool(b.mablagh) }} تومان</b></div><p class="money-small">{{ fa(b.az) }} تا {{ fa(b.ta) }}</p><p class="money-help">هزینه خالص: {{ pool(b.kharj) }} · باقی مانده: {{ pool(b.baghi) }} تومان</p><div class="money-progress" aria-hidden="true"><span class="money-progress-fill" data-progress="{{ b.darsad }}"></span></div><p class="money-small">{{ fa(b.darsad) }}٪ مصرف خالص · {{ pool(b.barname) }} تومان هزینه برنامه ریزی شده (جدا از مصرف واقعی)</p>{% if b.bargasht %}<p class="money-small">خرج اولیه در بازه بودجه: {{ pool(b.hazine_kol) }} · پول برگشتی: {{ pool(b.bargasht) }} تومان. عدد منفی هزینه خالص یعنی برگشت هزینه های قبلی در این بازه بیشتر از خرج جدید بوده است.</p>{% endif %}{% if b.baghi<0 %}<p class="money-error">{{ pool(-b.baghi) }} تومان عبور از سقف</p>{% endif %}<p class="money-small"><a class="bazeh-dokme" href="{{ url_for('mali_safhe',az=az,ta=ta,boodje_virayesh=b.id) }}#money-budget-dialog">ویرایش بودجه</a></p>{{ plan_history(b.tarikhche) }}<form method="post" onsubmit="return confirm('بودجه بایگانی شود؟ هزینه های ثبت شده تغییر نمی کنند.')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="boodje_arshiv"><input type="hidden" name="rid" value="{{ b.id }}"><input type="hidden" name="noskhe" value="{{ b.noskhe }}"><button class="btn" type="submit">بایگانی بودجه</button></form></article>{% else %}<p class="money-help">هنوز بودجه ای تعریف نکرده ای. یک دسته هزینه و سقف بازه دلخواه انتخاب کن.</p>{% endfor %}
+</div><div><h3>هدف های پس انداز</h3>
+{% for g in hadafhaye_mali %}<article class="money-item"><div class="money-row"><h3>{{ g.esm }}</h3><b>{{ pool(g.mablagh) }} تومان</b></div><p class="money-small">{{ 'موعد: ' ~ fa(g.mohlat) if g.mohlat else 'بدون موعد اجباری' }}</p><p class="money-help">کنار گذاشته شده: {{ pool(g.kenar) }} · باقی مانده تا هدف: {{ pool(g.baghi) }} تومان</p><div class="money-progress" aria-hidden="true"><span class="money-progress-fill" data-progress="{{ g.darsad }}"></span></div><p class="money-small">{{ fa(g.darsad) }}٪ تامین شده</p>{% for a in g.sahm if a.mablagh %}<p class="money-small">{{ a.esm }}: {{ pool(a.mablagh) }} تومان</p>{% endfor %}<p class="money-small"><a class="bazeh-dokme" href="{{ url_for('mali_safhe',az=az,ta=ta,hadaf_virayesh=g.id) }}#money-goal-dialog">ویرایش هدف</a></p>{{ plan_history(g.tarikhche) }}<form method="post" onsubmit="return confirm('هدف بایگانی شود؟ ابتدا باید مبلغ تخصیص داده شده را آزاد کنی.')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="hadaf_arshiv"><input type="hidden" name="rid" value="{{ g.id }}"><input type="hidden" name="noskhe" value="{{ g.noskhe }}"><button class="btn" type="submit">بایگانی هدف</button></form></article>{% else %}<p class="money-help">یک هدف با مبلغ مشخص بساز؛ سپس از حساب های خودت به آن پول تخصیص بده.</p>{% endfor %}
+</div></div></section>
+{% set bud_edit=bud_form.get('amal')=='boodje_virayesh' %}
+{% set goal_edit=goal_form.get('amal')=='hadaf_virayesh' %}
+<dialog class="money-dialog" id="money-budget-dialog" data-auto-open="{{ 'true' if bud_edit or plan_new=='boodje' or (khata and values.get('amal') in ('boodje','boodje_virayesh')) else 'false' }}"><div class="money-row"><h2>{{ 'ویرایش بودجه' if bud_edit else 'بودجه جدید' }}</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal') in ('boodje','boodje_virayesh') %}<p class="money-error">{{ khata }}</p>{% endif %}
+<form method="post" class="money-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="{{ 'boodje_virayesh' if bud_edit else 'boodje' }}">{% if bud_edit %}<input type="hidden" name="rid" value="{{ bud_form.get('rid') }}"><input type="hidden" name="noskhe" value="{{ bud_form.get('noskhe') }}"><input type="hidden" name="daste_id" value="{{ bud_form.get('daste_id','') }}">{% endif %}
+{% set budget_cats=dasteha|selectattr('noe','equalto','hazine')|rejectattr('arshiv')|list %}
+{% if bud_edit or budget_cats %}
+<label class="money-field">دسته هزینه<select id="budget-category-choice" name="{{ 'daste_namayesh' if bud_edit else 'daste_id' }}" required {% if bud_edit %}disabled{% endif %}><option value="">انتخاب دسته</option>{% for c in budget_cats %}<option value="{{ c.id }}" {% if bud_form.get('daste_id')|string==c.id|string %}selected{% endif %}>{{ c.esm }}</option>{% endfor %}{% if not bud_edit %}<option value="jadid" {% if bud_form.get('daste_id')=='jadid' %}selected{% endif %}>دسته جدید...</option>{% endif %}</select></label>
+{% endif %}
+{% if not bud_edit %}<label class="money-field {{ 'money-full' if budget_cats else '' }}" id="budget-new-category" {% if budget_cats and bud_form.get('daste_id')!='jadid' %}hidden{% endif %}>نام دسته هزینه<input name="daste_jadid" maxlength="60" placeholder="مثلا خوراک، خرید یا رفت و آمد" value="{{ bud_form.get('daste_jadid','') }}" {% if not budget_cats or bud_form.get('daste_id')=='jadid' %}required{% else %}disabled{% endif %}></label>{% endif %}
+<label class="money-field">سقف به تومان<input name="mablagh" inputmode="numeric" required value="{{ bud_form.get('mablagh','') }}"></label><label class="money-field">از تاریخ شمسی<input name="az" value="{{ bud_form.get('az',az) }}" dir="ltr" required></label><label class="money-field">تا تاریخ شمسی<input name="ta" value="{{ bud_form.get('ta',ta) }}" dir="ltr" required></label>
+<p class="money-help money-full">{% if bud_edit %}دسته بودجه ثابت می ماند. تغییر سقف یا بازه فقط محاسبه بودجه را تغییر می دهد، نه هزینه های ثبت شده را. اگر سقف را کمتر از خرج واقعی بگذاری، عبور از سقف نمایش داده می شود.{% else %}نام دسته را همین جا وارد کن یا از دسته های موجود انتخاب کن. دسته جدید همراه بودجه ساخته می شود؛ بودجه فقط سقف خرج است و از موجودی حساب کم نمی کند.{% endif %}</p>
+<div class="money-actions money-full"><button class="btn btn--asli" type="submit">{{ 'ذخیره تغییرات بودجه' if bud_edit else 'ساخت بودجه' }}</button>{% if bud_edit %}<a class="bazeh-dokme" href="{{ url_for('mali_safhe',az=az,ta=ta) }}#money-planning">انصراف از ویرایش</a>{% endif %}</div></form></dialog>
+<dialog class="money-dialog" id="money-goal-dialog" data-auto-open="{{ 'true' if goal_edit or plan_new=='hadaf' or (khata and values.get('amal') in ('hadaf_mali','hadaf_virayesh')) else 'false' }}"><div class="money-row"><h2>{{ 'ویرایش هدف پس انداز' if goal_edit else 'هدف پس انداز' }}</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal') in ('hadaf_mali','hadaf_virayesh') %}<p class="money-error">{{ khata }}</p>{% endif %}
+<form method="post" class="money-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="{{ 'hadaf_virayesh' if goal_edit else 'hadaf_mali' }}">{% if goal_edit %}<input type="hidden" name="rid" value="{{ goal_form.get('rid') }}"><input type="hidden" name="noskhe" value="{{ goal_form.get('noskhe') }}">{% endif %}
+<label class="money-field">نام هدف<input name="esm" maxlength="60" required value="{{ goal_form.get('esm','') }}"></label><label class="money-field">مبلغ هدف به تومان<input name="mablagh" inputmode="numeric" required value="{{ goal_form.get('mablagh','') }}"></label><label class="money-field">موعد شمسی (اختیاری)<input name="mohlat" dir="ltr" placeholder="1405-12-01" value="{{ goal_form.get('mohlat','') }}"></label>
+{% if goal_edit %}<p class="money-help money-full">مبلغ هدف نباید کمتر از پولی باشد که به آن تخصیص داده ای؛ برای کاهش بیشتر، اول بخشی از تخصیص را آزاد کن. این ویرایش موجودی حساب یا تخصیص های قبلی را تغییر نمی دهد.</p>{% endif %}
+<div class="money-actions money-full"><button class="btn btn--asli" type="submit">{{ 'ذخیره تغییرات هدف' if goal_edit else 'ساخت هدف' }}</button>{% if goal_edit %}<a class="bazeh-dokme" href="{{ url_for('mali_safhe',az=az,ta=ta) }}#money-planning">انصراف از ویرایش</a>{% endif %}</div></form></dialog>
+<dialog class="money-dialog" id="money-reserve-dialog" data-auto-open="{{ 'true' if khata and values.get('amal')=='kenar' else 'false' }}"><div class="money-row"><h2>تخصیص پول به هدف</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal')=='kenar' %}<p class="money-error">{{ khata }}</p>{% endif %}<form method="post" class="money-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="kenar"><input type="hidden" name="darkhast" value="{{ takhsis_key }}"><label class="money-field">هدف<select name="hadaf_id" required>{% for g in hadafhaye_mali %}<option value="{{ g.id }}">{{ g.esm }}</option>{% endfor %}</select></label><label class="money-field">حساب<select name="hesab_id" required>{% for a in hesab_takhsis if not a.arshiv %}<option value="{{ a.id }}">{{ a.esm }} · تخصیص نیافته {{ pool(a.azad) }} تومان</option>{% endfor %}</select></label><label class="money-field">عملیات<select name="jahat"><option value="afzoodan">کنار گذاشتن برای هدف</option><option value="azad">آزادسازی از هدف</option></select></label><label class="money-field">مبلغ به تومان<input name="mablagh" inputmode="numeric" required></label><p class="money-help money-full">این عملیات فقط برچسب تخصیص است، نه جابه جایی پول. آزادسازی باید از همان حسابی باشد که قبلا به هدف تخصیص داده ای.</p><button class="btn btn--asli" type="submit">تایید تخصیص / آزادسازی</button></form></dialog>
+
+<section class="jabe" id="money-history" data-money-panel="transactions"><div class="money-row"><h2>تراکنش های بازه</h2><span class="money-small">{{ fa(sanadha | length) }} رکورد</span></div>
+<div class="money-actions money-subtools"><a class="btn" href="{{ url_for('mali_moshtarak_safhe') }}">هزینه مشترک و سهم افراد</a><a class="btn" href="{{ url_for('mali_bargasht_safhe') }}">پول برگشتی</a><a class="btn" href="{{ url_for('mali_taqsim_safhe') }}">تقسیم هزینه</a></div><p class="money-small">برای برگشت پول یا تقسیم بین دسته ها، می توانی گزینه همان هزینه را هم از فهرست زیر انتخاب کنی.</p>
+{% if sanadha %}<div class="money-list-filters"><label class="money-field">جستجو<input type="search" id="money-search" placeholder="شرح، حساب یا دسته"></label><label class="money-field">نوع<select id="money-type-filter"><option value="all">همه</option>{% for k,v in noeha.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label><label class="money-field">وضعیت<select id="money-status-filter"><option value="all">همه</option><option value="anjam">انجام شده</option><option value="barname">برنامه ریزی شده</option><option value="deleted">حذف شده</option></select></label></div><p id="money-no-match" class="money-help" hidden>تراکنشی مطابق این فیلترها نیست.</p>{% endif %}
+{% for r in sanadha %}<article class="money-item money-transaction-row {% if r.hazf %}money-deleted{% endif %}" data-kind="{{ r.noe }}" data-status="{{ 'deleted' if r.hazf else r.vaziat }}"><div class="money-row"><h3>{{ noeha[r.noe] }} {% if r.sahm_ha %}· چند دسته{% elif r.daste_id %}· {{ daste_map[r.daste_id] }}{% endif %}</h3><b>{{ pool(r.mablagh) }} تومان</b></div><p class="money-small">{{ fa(r.tarikh) }} · {{ hesab_map[r.hesab_id] }}{% if r.maghsad_id %} ← {{ hesab_map[r.maghsad_id] }}{% endif %} · <span class="money-badge">{{ 'حذف شده' if r.hazf else ('انجام شده' if r.vaziat=='anjam' else 'برنامه ریزی شده') }}</span></p>{% if r.tozih %}<p class="money-help">{{ r.tozih }}</p>{% endif %}
+{% if r.moshtarak %}<p class="money-small">هزینه مشترک · سهم مصرفی من {{ pool(r.moshtarak.sahm_man) }} تومان · مبلغ بالای کارت، کل برداشت واقعی است. <a class="bazeh-dokme" href="{{ url_for('mali_moshtarak_safhe') }}#shared-history">دیدن سهم ها و طلب ها</a></p>{% endif %}
+{% if r.noe=='hazine' and r.vaziat=='anjam' and not r.hazf and not r.moshtarak %}<p class="money-small"><a class="bazeh-dokme" href="{{ url_for('mali_moshtarak_safhe',sanad_id=r.id) }}">مشترک کردن بین افراد</a></p><p class="money-small"><a class="bazeh-dokme" href="{{ url_for('mali_taqsim_safhe',sanad_id=r.id) }}">{{ 'ویرایش تقسیم هزینه' if r.sahm_ha else 'تقسیم بین چند دسته' }}</a></p>{% for p in r.sahm_ha %}<p class="money-small">{{ daste_map[p.daste_id] }}: {{ pool(p.mablagh) }} تومان</p>{% endfor %}<p class="money-small">برگشت فعال مربوط به این هزینه در همه تاریخ ها: {{ pool(r.bargasht_total) }} تومان</p>{% if r.bargasht_total<r.mablagh %}<p class="money-small"><a class="bazeh-dokme" href="{{ url_for('mali_bargasht_safhe',sanad_id=r.id) }}">ثبت پول برگشتی این هزینه</a></p>{% endif %}{% endif %}
+<div class="money-actions">{% if not r.hazf %}<a class="bazeh-dokme" href="{{ url_for('mali_safhe',virayesh=r.id) }}#money-entry">ویرایش / تاریخچه</a>{% endif %}<form method="post" class="money-inline" {% if not r.hazf %}onsubmit="return confirm('این تراکنش حذف شود؟ امکان بازگردانی وجود دارد.')"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="{{ 'bazgardani' if r.hazf else 'hazf' }}"><input type="hidden" name="sid" value="{{ r.id }}"><input type="hidden" name="noskhe" value="{{ r.noskhe }}"><button class="btn" type="submit">{{ 'بازگردانی' if r.hazf else 'حذف' }}</button></form></div></article>{% else %}<p class="money-help">در این بازه تراکنشی ثبت نشده است. عدد صفر در این صفحه فقط مجموع ثبت های موجود است، نه تایید کامل بودن اطلاعات.</p>{% endfor %}
+</section>
+<p class="money-help">بدهی، طلب و تسویه آنها در موجودی حساب اثر دارند، اما درآمد و هزینه مصرفی نیستند. اطلاعات مالی فقط برای حساب وارد شده است. واحد این نسخه تومان است؛ هیچ اتصال بانکی یا پرداخت واقعی انجام نمی شود.</p>
+<dialog class="money-dialog" id="money-category-dialog" data-auto-open="{{ 'true' if khata and values.get('amal')=='daste' else 'false' }}"><div class="money-row"><h2>دسته جدید</h2><button class="btn" type="button" data-close-dialog>بستن</button></div>{% if khata and values.get('amal')=='daste' %}<p class="money-error" role="alert">{{ khata }}</p>{% endif %}<div class="money-category-list">{% for c in dasteha %}<span class="money-badge">{{ c.esm }} · {{ noeha[c.noe] }}{{ ' · بایگانی' if c.arshiv else '' }}</span>{% else %}<p class="money-help">هنوز دسته ای نساخته ای.</p>{% endfor %}</div><p class="money-help">ساخت دسته جدید</p><form method="post" class="money-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="daste"><label class="money-field">نام<input name="esm" maxlength="60" required></label><label class="money-field">کاربرد<select name="noe"><option value="hazine">هزینه</option><option value="daramad">درآمد</option></select></label><div><button class="btn" type="submit">ساخت دسته</button></div></form></dialog>
+</main>
+
+<script>
+(function(){
+ const main=document.querySelector('.money-page');
+ const links=Array.from(document.querySelectorAll('[data-money-section]'));
+ const panels=Array.from(document.querySelectorAll('[data-money-panel]'));
+ const anchors={overview:'money-overview',transactions:'money-history',planning:'money-planning'};
+ const dialogSections={'money-entry':'transactions','money-category-dialog':'overview','money-account-dialog':'overview','money-budget-dialog':'planning','money-goal-dialog':'planning','money-reserve-dialog':'planning'};
+ let active='overview';
+ // Dialogs must not be children of a hidden panel.
+ document.querySelectorAll('dialog.money-dialog').forEach(function(dialog){main.appendChild(dialog);});
+ function sectionFor(id){
+   if(dialogSections[id])return dialogSections[id];
+   if(id==='money-history')return 'transactions';
+   if(id==='money-planning')return 'planning';
+   return 'overview';
+ }
+ function show(section){
+   active=section;
+   panels.forEach(function(panel){panel.hidden=panel.dataset.moneyPanel!==section;});
+   links.forEach(function(link){if(link.dataset.moneySection===section)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});
+ }
+ function fromHash(){
+   const id=location.hash.slice(1);
+   show(sectionFor(id));
+   const dialog=document.getElementById(id);
+   if(dialog&&dialog.matches('dialog.money-dialog')&&!dialog.open)dialog.showModal();
+ }
+ links.forEach(function(link){link.addEventListener('click',function(){show(link.dataset.moneySection);});});
+ window.addEventListener('hashchange',fromHash);
+ const auto=document.querySelector('dialog[data-auto-open="true"]');
+ if(auto)show(sectionFor(auto.id));else fromHash();
+ document.querySelectorAll('[data-open-dialog]').forEach(function(button){button.addEventListener('click',function(){show(sectionFor(button.dataset.openDialog));});});
+ main.querySelectorAll('form').forEach(function(form){
+   form.addEventListener('submit',function(){
+     const target=new URL(form.getAttribute('action')||location.href,location.href);
+     target.hash=anchors[active];form.action=target.pathname+target.search+target.hash;
+   });
+ });
+})();
+</script>
+
+<script>
+document.querySelectorAll('[data-progress]').forEach(function(bar){const n=Number(bar.dataset.progress);bar.style.width=(Number.isFinite(n)?Math.max(0,Math.min(100,n)):0)+'%';});
+</script>
+<script>
+(function(){
+const kind=document.getElementById('money-kind'); if(!kind)return;
+function update(){
+ const transfer=kind.value==='enteghal';
+ const dest=document.getElementById('money-destination');const cat=document.getElementById('money-category');
+ dest.hidden=!transfer;dest.querySelector('select').disabled=!transfer;cat.hidden=transfer;cat.querySelector('select').disabled=transfer;
+ cat.querySelectorAll('option[data-kind]').forEach(function(o){o.hidden=o.dataset.kind!==kind.value;if(o.hidden&&o.selected)o.selected=false;});
+}
+kind.addEventListener('change',update);update();
+})();
+</script>
+<script>
+(function(){
+ document.querySelectorAll('[data-open-dialog]').forEach(function(button){
+   button.addEventListener('click',function(){const dialog=document.getElementById(button.dataset.openDialog);if(dialog&&!dialog.open)dialog.showModal();});
+ });
+ document.querySelectorAll('[data-close-dialog]').forEach(function(button){button.addEventListener('click',function(){button.closest('dialog').close();});});
+ const auto=document.querySelector('dialog[data-auto-open="true"]');if(auto&&!auto.open)auto.showModal();
+ const search=document.getElementById('money-search'),kind=document.getElementById('money-type-filter'),status=document.getElementById('money-status-filter');
+ function normalize(value){return value.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c));}).replace(/[٬,]/g,'');}
+ function filter(){
+   if(!search)return;
+   const query=normalize(search.value.trim());let count=0;
+   document.querySelectorAll('.money-transaction-row').forEach(function(row){
+     const match=normalize(row.textContent).includes(query)&&(kind.value==='all'||row.dataset.kind===kind.value)&&(status.value==='all'||row.dataset.status===status.value);
+     row.hidden=!match;if(match)count++;
+   });
+   document.getElementById('money-no-match').hidden=count!==0;
+ }
+ if(search){search.addEventListener('input',filter);kind.addEventListener('change',filter);status.addEventListener('change',filter);}
+})();
+</script>
+<script>
+(function(){
+ const select=document.getElementById('budget-category-choice');
+ const field=document.getElementById('budget-new-category');
+ if(!select||!field)return;
+ const input=field.querySelector('input');
+ function update(){const create=select.value==='jadid';field.hidden=!create;input.disabled=!create;input.required=create;}
+ select.addEventListener('change',update);update();
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65b426d7dcbff1e',t:'MTc5NjU1OTc4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65b426d7dcbff1e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

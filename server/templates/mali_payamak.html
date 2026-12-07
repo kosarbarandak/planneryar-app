@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پیامک بانکی | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="sar">
+  <div class="sar-salam"><span class="sar-salam-matn">صندوق پیامک</span></div>
+  <div class="sar-rast"><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">مالی</a><a class="bazeh-dokme" href="{{ url_for('tanzimat_safhe') }}">تنظیمات</a></div>
+</header>
+<main class="safhe">
+  <div class="jabe-sar barname-sar-safhe"><h2 class="jabe-onvan">پیامک‌های بانکی</h2><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">بازگشت به مالی</a></div>
+  {% if khata %}<p class="khata" style="color:#c0392b;background:#fdecea;padding:10px;border-radius:10px">{{ khata }}</p>{% endif %}
+  <section class="jabe">
+    <p class="tanzim-tozih">فقط برداشت و واریز واقعی وارد می‌شوند؛ رمز پویا و پیام‌های ناموفق رد می‌شوند. دسته و توضیح را خودت تعیین می‌کنی — برنامه حدس نمی‌زند. ویرایش، همین ردیف را به‌روزرسانی می‌کند.</p>
+    <p class="tanzim-tozih">ویندوز/وب پیامک گوشی را مستقیم نمی‌خواند؛ ورود از اندروید یا از طریق API دستی است. متن کامل پیامک به سرور خارجی نمی‌رود.</p>
+  </section>
+  {% if not payamakhha %}
+    <section class="jabe"><p class="tanzim-tozih">پیامکی در صف نیست. از اندروید همگام‌سازی کن یا یک پیام آزمایشی وارد کن.</p></section>
+  {% endif %}
+  {% for p in payamakhha %}
+  <section class="jabe" style="border:1px solid var(--khat, #e5e7eb);border-radius:14px;padding:14px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <b style="font-size:13px">{{ 'واریز' if p['direction']=='credit' else 'برداشت' }} {{ "{:,}".format(p['mablagh']//10) }} تومان</b>
+      <span style="font-size:11px;color:#6b7280">{{ p['sender'] }}{% if p['card_last4'] %} · کارت {{ p['card_last4'] }}{% endif %} · {{ p['received_at'] or '—' }}</span>
+    </div>
+    <p class="tanzim-tozih" style="margin:6px 0 8px">وضعیت: {% if p['hidden'] %}پنهان{% else %}قابل نمایش{% endif %} · حساب: {{ p['hesab_id'] or 'نامشخص' }} · دسته: {{ p['daste_id'] or 'بدون دسته' }}</p>
+    {% if p['tozih'] %}<p class="tanzim-tozih">توضیح: {{ p['tozih'] }}</p>{% endif %}
+    <form method="post" style="display:grid;gap:8px;margin-top:8px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amal" value="classify"><input type="hidden" name="id" value="{{ p['id'] }}">
+      <label class="tanzim-tozih">دسته:<select name="daste_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        <option value="">بدون دسته</option>
+        {% for d in dasteha %}<option value="{{ d['id'] }}" {% if p['daste_id']==d['id'] %}selected{% endif %}>{{ d['esm'] }} ({{ d['noe'] }})</option>{% endfor %}
+      </select></label>
+      <label class="tanzim-tozih">حساب:<select name="hesab_id" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb">
+        <option value="">نامشخص</option>
+        {% for h in hesabha %}<option value="{{ h['id'] }}" {% if p['hesab_id']==h['id'] %}selected{% endif %}>{{ h['esm'] }}</option>{% endfor %}
+      </select></label>
+      <label class="tanzim-tozih">توضیح:<input name="tozih" value="{{ p['tozih'] or '' }}" maxlength="500" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"></label>
+      <label class="tanzim-tozih">نمایش:<select name="hidden" style="width:100%;padding:8px;border-radius:10px;border:1px solid #e5e7eb"><option value="0" {% if not p['hidden'] %}selected{% endif %}>نمایش داده شود</option><option value="1" {% if p['hidden'] %}selected{% endif %}>پنهان شود</option></select></label>
+      <button class="bazeh-dokme" style="background:#7c5cff;color:#fff;border:0;padding:10px;border-radius:10px">ذخیره همین پیامک</button>
+    </form>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ p['id'] }}"><input type="hidden" name="amal" value="toggle_hidden"><input type="hidden" name="hidden" value="{{ '0' if p['hidden'] else '1' }}"><button class="bazeh-dokme" style="font-size:11px">{{ 'نمایش' if p['hidden'] else 'پنهان' }}</button></form>
+      <form method="post" onsubmit="return confirm('حذف شود؟')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ p['id'] }}"><input type="hidden" name="amal" value="delete"><button class="bazeh-dokme" style="font-size:11px;color:#c0392b">حذف</button></form>
+    </div>
+  </section>
+  {% endfor %}
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65b47be796cff1e',t:'MTc5NjU1OTk5OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65b47be796cff1e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

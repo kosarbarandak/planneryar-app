@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-tam="{{ tam }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بایگانی دارایی‌ها | پلنر</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.darayi-card{border:1px solid var(--khat);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--sath);color:var(--matn)}
+.darayi-chip{display:inline-block;padding:3px 8px;border-radius:999px;background:#f3f0ff;color:#6d28d9;font-size:11px}
+.gain-pos{color:#059669} .gain-neg{color:#e11d48} .muted{color:var(--matn-3);font-size:11px;line-height:1.9}
+.bazeh-dokme{background:var(--sath-2);color:var(--matn);border:1px solid var(--khat)}
+</style>
+</head>
+<body>
+<header class="sar">
+  <div class="sar-salam"><span class="sar-salam-matn">بایگانی — طلا و دلار</span></div>
+  <div class="sar-rast"><a class="bazeh-dokme" href="{{ url_for('mali_darayi_safhe') }}">دارایی‌ها</a><a class="bazeh-dokme" href="{{ url_for('mali_safhe') }}">مالی</a></div>
+</header>
+<main class="safhe">
+  <div class="jabe-sar barname-sar-safhe"><h2 class="jabe-onvan">بایگانی فروش‌رفته‌ها</h2><a class="bazeh-dokme" href="{{ url_for('mali_darayi_safhe') }}">بازگشت</a></div>
+
+  <section class="jabe">
+    <p class="tanzim-tozih">اینجا دارایی‌هایی که کامل فروخته شدن (مانده ۰) یا لغو شدن، نگه‌داری می‌شن — از لیست فعال جدا.</p>
+  </section>
+
+  <section class="jabe">
+    {% if not baygani %}
+      <p class="muted">هنوز چیزی به بایگانی نرفته.</p>
+    {% endif %}
+    {% for lot in baygani %}
+    <div class="darayi-card" style="opacity:0.92">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:13px">{{ lot['onvan'] }} <span class="darayi-chip">{{ 'طلا' if lot['noe']=='gold' else 'دلار' }}{% if lot['noe']=='gold' %} {{ lot['karat'] }} عیار{% endif %}</span></b>
+        <span class="muted">{{ lot['tarikh'] }} {% if lot['laghv'] %}· لغو شده{% elif lot['left']==0 %}· فروخته‌شده{% endif %}</span>
+      </div>
+      <p class="muted">مقدار خرید: {{ lot['meghdar']/1000000 }} {{ 'گرم' if lot['noe']=='gold' else 'دلار' }} · سرمایه پرداخت‌شده: {{ "{:,}".format(lot['mablagh']//10) }} تومان · سود/زیان تحقق‌یافته: {{ "{:,}".format(lot['realized']//10) }} تومان</p>
+      {% for s in lot['sales'] %}
+        <div style="border-top:1px dashed var(--khat);margin-top:8px;padding-top:8px" class="muted">
+          فروش {{ s['meghdar']/1000000 }} · دریافتی {{ "{:,}".format(s['mablagh']//10) }} · {{ s['tarikh'] }} {% if s['laghv'] %}· لغو شده{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </section>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65407d78cd2d56f',t:'MTc5NjQ4Mzk4Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65407d78cd2d56f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
